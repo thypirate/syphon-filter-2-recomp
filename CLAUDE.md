@@ -1,0 +1,105 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this repo is
+
+An investigation and static-recompilation project for **Syphon Filter 2 (USA), SCUS-94451 (Disc 1) / SCUS-94492
+(Disc 2)**, built on the [PSXRecomp](https://github.com/mstan/psxrecomp) framework (PolyForm Noncommercial 1.0.0).
+Two goals, in order:
+
+1. **Understand** how the shipped game works (boot EXE, overlays, `\FOG\*.FOG` level packs, main loop, disc swap)
+   from the original bytes. Findings go to `scratchpad.md` with addresses and evidence.
+2. **Reproduce and test**: recompile it with PSXRecomp and check the native build against the Beetle PSX
+   reference (`psx-beetle`) running the same disc.
+
+SF2 uses the same Eidetic engine as Syphon Filter 3 (sister project `thypirate/syphon-filter-3-recomp`). Find SF3's
+engine sites in SF2 by byte pattern, not by address. The project layout is PSXRecomp's New Project Layout
+(scaffolded 2026-12-07): game code and config at the root, `psxrecomp/` as a root-level submodule on the user's fork
+`thypirate/psxrecomp`, branch `feat/input-schedule`.
+
+Status and next steps: `plan.md` (local) and the newest "Handoff" in `scratchpad.md` (local).
+
+## Windows build (primary)
+
+Native build with the retcomm `cmake-clang-v1` pack (llvm-mingw clang 22, UCRT; ships cmake, ninja, zlib, SDL3 and
+Python 3.12). Work in Git Bash and source the pack's `env.sh` first in every shell: Git Bash puts its own
+`/mingw64/bin` ahead of the toolchain, and a foreign `libstdc++`/`libc++` DLL makes tools exit non-zero with no
+output (`psxrecomp/docs/WINDOWS_TOOLCHAIN_TRAPS.md`). Use the pack's `python` (or `py -3`); a bare `python` outside
+it is the Microsoft Store stub.
+
+```bash
+source ~/.local/share/retcomm/toolchains/cmake-clang-v1/latest/env.sh
+./psxrecomp/tools/ci/build_emitters.sh --build-dir build-win-recompiler
+export PSXRECOMP_GAME="$PWD/build-win-recompiler/psxrecomp-game.exe" PSXRECOMP_BIOS="$PWD/build-win-recompiler/psxrecomp-bios.exe"
+python psxrecomp/psxrecomp_cli.py generate --config game.toml --project-root . \
+  --disc "disc/Syphon Filter 2 (USA) (Disc 1).cue" --bios bios/SCPH1001.BIN
+python psxrecomp/psxrecomp_cli.py rebuild --config game.toml --project-root . --build-dir build-win --no-pgo
+build-win/SyphonFilter2_Recompiled.exe
+```
+
+- `--bios` on `generate` builds the retail BIOS backend, needed for the full LLE boot.
+- Use `rebuild`, not a bare `cmake --build`: only `rebuild` stages `overlay_toolchain/`, without which every
+  overlay gap stays interpreted.
+- Export `PSXRECOMP_GAME`/`PSXRECOMP_BIOS` so the CLI never picks stale emitters from another build folder.
+- CMake caches hold absolute paths: after moving the project, delete the build folders and rebuild.
+- Symlinks need admin on Windows, so `disc/` and `bios/` hold copies of the user's dump and BIOS.
+
+## Runtime facts
+
+- Release builds open the debug TCP server only with `PSX_DEBUG_SERVER=1`. It takes one JSON command per
+  connection. Runtime flags: `--headless`, `--no-launcher`, `--bios`, `--disc`, `--debug-port`; there is no
+  `--help`, and an unknown flag launches the game.
+- **Ports: SF2 uses 4500-4599** (SF3 sessions use 43xx/44xx on this PC). Give each agent or worktree its own port.
+- **Muted, controller-blocked test runs.** Set `SDL_AUDIODRIVER=dummy`, and block a connected pad from feeding
+  hidden runs: `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=0 SDL_XINPUT_ENABLED=0 SDL_JOYSTICK_RAWINPUT=0
+  SDL_JOYSTICK_HIDAPI=0 SDL_JOYSTICK_WGI=0 SDL_DIRECTINPUT_ENABLED=0 SDL_JOYSTICK_DIRECTINPUT=0
+  SDL_JOYSTICK_GAMEINPUT=0`.
+- `screenshot` captures native VRAM. Only kill processes you started.
+- `game.toml [runtime] overlay_region_floor = 0x142000`: the overlay arena is a zero hole inside the boot EXE text
+  (overlays at 0x80142150 / 0x8014B950 / 0x80158878). Without it overlay code is classed as EXE text and interpreted.
+
+## Testing against the original
+
+`psx-beetle` (Beetle PSX standalone with the framework's hook patches) runs the same disc with the same JSON debug
+protocol. Beetle picks its BIOS by filename: SCPH-1001 must be copied as `analysis/oracle/bios/scph5501.bin`, or it
+silently boots OpenBIOS. Beetle ignores `quit`. Don't share input between the two processes in lockstep, and don't
+fall back to another emulator. Windows build recipe: see the "psx-beetle on Windows" note in `scratchpad.md` until
+it is proven and copied here.
+
+## Layout
+
+- `disc/` (gitignored): copies of both discs and the boot EXE the probe extracted. `bios/SCPH1001.BIN` (gitignored).
+- `analysis/` (gitignored): files ripped off the disc, run reports, screenshots, Ghidra projects. Never commit.
+- `game.toml`, `catalog_identity.json`, `disc_probe.json`, `.recomp.json`, `seeds/`, `symbols.toml`,
+  `codegen_setup.*`, `CMakeLists.txt`: title config, scaffold-generated; edit by hand as evidence comes in.
+- `generated/` (gitignored): recompiled game C, produced locally from the player's own disc. Never committed,
+  never hand-edited.
+- `scripts/`: this project's tools. `psxrecomp/tools/` has the framework's tools; use those, don't reimplement.
+
+## Rules
+
+- **Never commit** disc images, the BIOS, files extracted from the disc, runtime dumps, `generated/`,
+  `evidence/`, `analysis/`, build trees, zips, `scratchpad.md`, `plan.md`, `why.md` or `SKILL-FEEDBACK.md`.
+  Committed paths are repo-relative, never absolute.
+- **Framework rules apply** (`psxrecomp/CLAUDE.md`): faithful core over per-game hacks, no printf debugging or log
+  files (use the debug server), unknown is acceptable, guessing is not. `psxrecomp/AGENTS.md` (Beads, `F:/` paths)
+  is the upstream author's machine setup and does not apply here. Framework fixes go only to the fork
+  `thypirate/psxrecomp` (branch `feat/input-schedule`), never upstream, never as patch files here.
+- **Evidence over inference.** A finding cites an address plus a debug-server observation or a disassembly
+  reference; mark each line O (observed) or I (inferred). Anything else is an open question.
+- **Branches and commits.** Every fix, feature or chore gets its own new branch from `main`. Commit only after
+  the user has tested and OK'd the change; push only when asked (push the fork first when the submodule pointer
+  moved). Subjects `feat: …`, `fix: …`, `chore: …`; the body says why and gives the evidence. Commit as
+  `git -c user.name="Ricardo Barros" commit …`.
+- **Remote.** GitHub `thypirate/syphon-filter-2-recomp` (private). Non-commercial use only: players bring their own
+  discs and BIOS.
+
+## Conventions
+
+- `scratchpad.md` (local) is the running log: baseline facts, findings, decisions, open questions, and a
+  "Handoff" at the end. Read it first; update it at the end of each session.
+- Tag lessons for the recomp skills at the start of the line: `[skill:ps1]` (any PS1 game) or `[skill:sf]`
+  (Syphon Filter engine).
+- Bump the `psxrecomp` submodule deliberately, and record why in `scratchpad.md`.
+- Python that reads disc data runs with `-I`; extractor output goes in `analysis/`, never next to scripts.
