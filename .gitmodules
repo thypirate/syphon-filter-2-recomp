@@ -1,0 +1,4 @@
+[submodule "psxrecomp"]
+	path = psxrecomp
+	url = D:/workspace/_syphon-filter-3-recomp/syphon-filter-3-recomp/psxrecomp
+	branch = feat/input-schedule
