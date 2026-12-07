@@ -38,6 +38,13 @@ strict = true
 window_title = "SyphonFilter2 Recompiled"
 memcard_dir = "saves"
 overlay_cache = true
+# The overlay arena is a zero-filled hole inside the boot EXE text image (BSS ends
+# and the BIN overlays load at 0x80142150: MENU/MOVIE 0x80142150, TITLE 0x8014B950,
+# INIT 0x80158878, from the loader at 0x8002B2A0/0x8002B4C4). With the default floor
+# (text end 0x1EC800) that code is classed as EXE text and interpreted. Verified
+# 2026-12-07: HLE and cold LLE boots reach the title; interpreted dispatches during
+# the intro FMV drop from ~70M per 3000 frames to ~1.5k total.
+overlay_region_floor = "0x142000"
 
 [video]
 renderer = "opengl"
