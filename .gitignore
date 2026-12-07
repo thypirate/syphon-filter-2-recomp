@@ -90,3 +90,9 @@ starvation_dump.jsonl
 !/disc_probe.*.json
 !/disc_set.json
 !/.recomp.json
+
+# Project policy (this repo): generated game C is derived from the disc and is
+# NOT committed (overrides the scaffold's bundled-release default).
+/generated/
+# Local scratch notes
+/scratchpad.md
