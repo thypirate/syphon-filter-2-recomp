@@ -1,12 +1,12 @@
-# SyphonFilter2 Recompiled
+# Syphon Filter 2 Recompiled
 
 <!-- retcomm-readme-metrics -->
-[![GitHub downloads (all assets, all releases)](https://img.shields.io/github/downloads/RetroPortingToolKit/_skilltest-sf2/total)](https://github.com/RetroPortingToolKit/_skilltest-sf2/releases)
-[![GitHub downloads (latest release)](https://img.shields.io/github/downloads/RetroPortingToolKit/_skilltest-sf2/latest/total)](https://github.com/RetroPortingToolKit/_skilltest-sf2/releases/latest)
-[![GitHub release](https://img.shields.io/github/v/release/RetroPortingToolKit/_skilltest-sf2)](https://github.com/RetroPortingToolKit/_skilltest-sf2/releases/latest)
+[![GitHub downloads (all assets, all releases)](https://img.shields.io/github/downloads/thypirate/syphon-filter-2-recomp/total)](https://github.com/thypirate/syphon-filter-2-recomp/releases)
+[![GitHub downloads (latest release)](https://img.shields.io/github/downloads/thypirate/syphon-filter-2-recomp/latest/total)](https://github.com/thypirate/syphon-filter-2-recomp/releases/latest)
+[![GitHub release](https://img.shields.io/github/v/release/thypirate/syphon-filter-2-recomp)](https://github.com/thypirate/syphon-filter-2-recomp/releases/latest)
 <!-- /retcomm-readme-metrics -->
 
-Static recompilation of **SyphonFilter2** built on
+Static recompilation of **Syphon Filter 2** (USA) built on
 [psxrecomp](https://github.com/mstan/psxrecomp) and
 [recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui).
 
