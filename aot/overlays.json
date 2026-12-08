@@ -1,0 +1,555 @@
+{
+  "schema": "psxrecomp AOT methods v1",
+  "game_id": "SCUS-94451",
+  "static_output": "generated/overlays_static.c",
+  "disc_hashes": {
+    "sha1": "5901886282b7d12a39853b9ca16b64344d6d555e"
+  },
+  "cross_image_call_roots": true,
+  "bios_resident": true,
+  "checks": [
+    {
+      "method": "words",
+      "file": "SCUS_944.51",
+      "file_offset": "0x800",
+      "base": "0x80010000",
+      "values": {
+        "0x8001da9c": "0x01204009",
+        "0x80011294": "0xad00fff8",
+        "0x8001da8c": "0x3c098001",
+        "0x8001da90": "0x2529125c",
+        "0x80076004": "0x3c048007",
+        "0x80076008": "0x24846044",
+        "0x8007600c": "0x3c058001",
+        "0x80076010": "0x24a507b4",
+        "0x80076014": "0x24060018",
+        "0x80076018": "0x0c0041d4",
+        "0x8002a424": "0x3c058016",
+        "0x8002a428": "0x24a58878",
+        "0x8002a42c": "0x0c00ad31",
+        "0x8002a430": "0x00003021",
+        "0x8002a47c": "0x0c05a0a6",
+        "0x8002a6f4": "0x3c058016",
+        "0x8002a6f8": "0x24a58878",
+        "0x8002a6fc": "0x0c00ad31",
+        "0x8002bb9c": "0x3c058015",
+        "0x8002bba0": "0x24a5b950",
+        "0x8002bba4": "0x0c00ad31",
+        "0x8002bba8": "0x24060004",
+        "0x8002b304": "0x3c058014",
+        "0x8002b308": "0x24a52150",
+        "0x8002b3a0": "0x3c058014",
+        "0x8002b3a4": "0x24a52150",
+        "0x8002b5ac": "0x3c058014",
+        "0x8002b5b0": "0x24a52150",
+        "0x8002b60c": "0x3c108015",
+        "0x8002b610": "0x2610b950",
+        "0x8002b620": "0x3c028016",
+        "0x8002b624": "0x24428878",
+        "0x8002b640": "0x3c058014",
+        "0x8002b644": "0x24a52150",
+        "0x8002b928": "0x3c058014",
+        "0x8002b92c": "0x24a52150",
+        "0x8002b930": "0x0c00ad31",
+        "0x8002aaac": "0x8c22c3d4",
+        "0x8002aabc": "0x0040f809",
+        "0x8002ae68": "0x8c23c3d4",
+        "0x8002ae9c": "0x0060f809",
+        "0x80010000": "0x3c088003",
+        "0x80010004": "0x2508a094",
+        "0x80010008": "0x01000008",
+        "0x8010c3f4": "0x8014c16c",
+        "0x8010c56c": "0x8014b980",
+        "0x8010c574": "0x8014bc54",
+        "0x8010c578": "0x8014ba5c",
+        "0x8010c57c": "0x8014c2a4",
+        "0x8010c588": "0x8014bc54",
+        "0x8010c590": "0x8014bb70",
+        "0x8010c594": "0x8014c140",
+        "0x8010c5a0": "0x8014bb78",
+        "0x8010c5a4": "0x8014c654",
+        "0x8010c5a8": "0x8014c654",
+        "0x8010c5ac": "0x8014c16c",
+        "0x8010c5cc": "0x8014b998"
+      }
+    },
+    {
+      "method": "pointer_strings",
+      "file": "SCUS_944.51",
+      "file_offset": "0x800",
+      "base": "0x80010000",
+      "table": "0x8010c874",
+      "strings": [
+        "COLO",
+        "AIRBASE",
+        "HWAY",
+        "BRIDGE",
+        "AIRBASEX",
+        "TRAIN",
+        "TRAIN2",
+        "WRECK",
+        "DARKMUSE",
+        "CHINBOSS",
+        "DISCO",
+        "MOSCOW",
+        "MOSCOW2",
+        "MOSCOW3",
+        "GULAG",
+        "GULAG2",
+        "LABS1",
+        "LABS2",
+        "SLUMS",
+        "SLUMS2",
+        "GARAGE",
+        "MOVIE1",
+        "MOVIE2",
+        "ARENA01",
+        "ARENA02",
+        "ARENA03",
+        "ARENA04",
+        "ARENA05",
+        "ARENA06",
+        "ARENA07",
+        "ARENA08",
+        "ARENA09",
+        "ARENA10",
+        "ARENA11",
+        "ARENA12",
+        "ARENA13",
+        "ARENA14",
+        "ARENA15",
+        "ARENA16",
+        "ARENA17",
+        "ARENA18",
+        "ARENA19",
+        "ARENA20"
+      ]
+    },
+    {
+      "method": "words",
+      "file": "BIN/INIT.OVL",
+      "base": "0x80158878",
+      "values": {
+        "0x8015ba04": "0x8c268770",
+        "0x8015ba1c": "0x3c058015",
+        "0x8015ba20": "0x24a5b950",
+        "0x8015ba24": "0x0c00ad31",
+        "0x8015ba28": "0x24060001",
+        "0x8015d2c8": "0x8c268770",
+        "0x8015d2e0": "0x3c058015",
+        "0x8015d2e4": "0x24a5b950",
+        "0x8015d2e8": "0x0c00ad31",
+        "0x8015d2ec": "0x24060001",
+        "0x8015e238": "0x8c228954",
+        "0x8015e248": "0x0040f809",
+        "0x80158954": "0x8014bbd0",
+        "0x80158958": "0x8014b9f8",
+        "0x8015895c": "0x8014bc94",
+        "0x80158960": "0x8014b9e8",
+        "0x80158964": "0x8014bc24",
+        "0x80158968": "0x8014baac",
+        "0x8015896c": "0x8014bb24",
+        "0x80158970": "0x8014ba84",
+        "0x80158974": "0x8014b978",
+        "0x80158978": "0x8014b9f4",
+        "0x8015897c": "0x8014ba1c",
+        "0x80158980": "0x8014b9f4",
+        "0x80158984": "0x8014b978",
+        "0x80158988": "0x8014c03c",
+        "0x8015898c": "0x8014b978",
+        "0x80158990": "0x8014b978",
+        "0x80158994": "0x8014bb70",
+        "0x80158998": "0x8014b978",
+        "0x8015899c": "0x8014b978",
+        "0x801589a0": "0x8014bb58",
+        "0x801589a4": "0x8014c8b4",
+        "0x801589a8": "0x8014b978",
+        "0x801589ac": "0x8014b978",
+        "0x801589b0": "0x8014b9e0",
+        "0x801589b4": "0x8014b9e0",
+        "0x801589b8": "0x8014b9e0",
+        "0x801589bc": "0x8014b9e0",
+        "0x801589c0": "0x8014b9e0",
+        "0x801589c4": "0x8014b9e0",
+        "0x801589c8": "0x8014b9e0",
+        "0x801589cc": "0x8014b9e0",
+        "0x801589d0": "0x8014b9e0",
+        "0x801589d4": "0x8014b9e0",
+        "0x801589d8": "0x8014b9e0",
+        "0x801589dc": "0x8014b9e0",
+        "0x801589e0": "0x8014b9e0",
+        "0x801589e4": "0x8014b9e0",
+        "0x801589e8": "0x8014b9e0",
+        "0x801589ec": "0x8014b9e0",
+        "0x801589f0": "0x8014b9e0",
+        "0x801589f4": "0x8014b9e0",
+        "0x801589f8": "0x8014b9e0",
+        "0x801589fc": "0x8014b9e0"
+      }
+    },
+    {
+      "method": "pointer_strings",
+      "file": "BIN/INIT.OVL",
+      "base": "0x80158878",
+      "table": "0x80168770",
+      "strings": [
+        "COLO",
+        "AIRBASE",
+        "HWAY",
+        "BRIDGE",
+        "AIRBASEX",
+        "TRAIN",
+        "TRAIN2",
+        "WRECK",
+        "DARKMUSE",
+        "CHINBOSS",
+        "DISCO",
+        "MOSCOW",
+        "MOSCOW2",
+        "MOSCOW3",
+        "GULAG",
+        "GULAG2",
+        "LABS1",
+        "LABS2",
+        "SLUMS",
+        "SLUMS2",
+        "GARAGE",
+        "GULAG",
+        "GULAG",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1",
+        "ARENA1"
+      ]
+    }
+  ],
+  "images": [
+    {
+      "method": "fixed_address_files",
+      "files": [
+        "BIN/INIT.OVL"
+      ],
+      "load_addr": "0x80158878",
+      "allow_missing": true,
+      "entries": [
+        "0x80168298",
+        "0x8015bb50",
+        "0x8015cf84",
+        "0x8015d0cc",
+        "0x8015e274",
+        "0x801612f4",
+        "0x801621c0",
+        "0x801631c0",
+        "0x801631e4",
+        "0x80163d98",
+        "0x801646fc",
+        "0x80166c08",
+        "0x80166e54",
+        "0x8016749c",
+        "0x80167f64",
+        "0x80162514"
+      ],
+      "note": "Loaded by 0x8002B4C4 mode 0 from boot 0x8002A42C/0x8002A6FC (dest lui/addiu 0x8002A424/28, 0x8002A6F4/F8); boot jumps to 0x80168298 at 0x8002A47C. Other entries: fixed-address jal targets from boot code (each a prologue after jr ra), plus 0x80162514 built as a function pointer at boot 0x800A4AE8. The boot EXE also carries a byte-identical copy at 0x801BC590 (XLOAD.HOG member) that the loader may copy from (0x8002B3D8)."
+    },
+    {
+      "method": "fixed_address_files",
+      "files": [
+        "BIN/TITLE.OVL"
+      ],
+      "load_addr": "0x8014B950",
+      "allow_missing": true,
+      "entries": [
+        "0x8014cc68",
+        "0x80153e24",
+        "0x80154054"
+      ],
+      "note": "Loaded by 0x8002B4C4 mode 4 from boot 0x8002BBA4 (dest 0x8002BB9C/A0). Shares the slot with the level overlays. Entries: fixed-address jal from boot 0x800603AC, 0x80029A9C, 0x8002BCD8 (prologue after jr ra in TITLE; not valid in any level overlay)."
+    },
+    {
+      "method": "fixed_address_files",
+      "files": [
+        "BIN/MOVIE.OVL"
+      ],
+      "load_addr": "0x80142150",
+      "allow_missing": true,
+      "entries": [
+        "0x80142e2c",
+        "0x80142e50",
+        "0x80142e60",
+        "0x80143160",
+        "0x801434e0",
+        "0x80145310"
+      ],
+      "note": "Loaded to the staging base 0x80142150 by 0x8002B354 -> 0x8002B4C4 (0x8002B3A0/A4) from boot 0x8002BBB4/0x8002A658. Entries: fixed-address jal from boot 0x8002C1B8, 0x8002C1B0, 0x8002C274, 0x80014FA0, 0x8002BF00 (after jr ra in MOVIE only). 0x80145310: observed at runtime 2026-12-07 (run report per_address, title/attract and COLO gameplay; 704-6927 entries, ra 0x80001720, a kernel-dispatched callback). 0x80143A10 (jal from 0x80021858) is a prologue in both MOVIE and MENU and is left out."
+    },
+    {
+      "method": "fixed_address_files",
+      "files": [
+        "BIN/MENU.OVL"
+      ],
+      "load_addr": "0x80142150",
+      "allow_missing": true,
+      "entries": [
+        "0x8014aad0"
+      ],
+      "note": "Loaded async by 0x8002B7F0 -> 0x8002B2A0 (dest 0x8002B304/08), sync fallback 0x8002B8D0 -> 0x8002B930 (dest 0x8002B928/2C). Entry: fixed-address jal from boot 0x80029AB4 (after jr ra in MENU only)."
+    },
+    {
+      "method": "fixed_address_extents",
+      "allow_missing": true,
+      "note": "AIRBASE.OVL (ID word 0xe) member of FOG/AIRBASE.FOG at 0x3a9800, 1 sectors; level ids [1]; loaded whole to the level slot 0x8014B950 by INIT 0x8015BA24/0x8015D2E8 -> 0x8002B4C4 mode 1 (staged at 0x80142150, cap 0xCF28). Entries (I, static): 0x8014b9f8 <- INIT hook 0x8015E248 (table 0x80158954 levels [1]). Runtime evidence: pending.",
+      "extents": [
+        {
+          "file": "FOG/AIRBASE.FOG",
+          "file_offset": "0x3a9800",
+          "address": "0x0",
+          "size": "0x800",
+          "sha256": "d7759a4fa941149678be12c4918520fab375156793b3cb64dbec87f26f357cc6",
+          "load_addr": "0x8014B950",
+          "entries": [
+            "0x8014b9f8"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "fixed_address_extents",
+      "allow_missing": true,
+      "note": "AIRBASEX.OVL (ID word 0xf) member of FOG/AIRBASEX.FOG at 0x2c3000, 1 sectors; level ids [4]; loaded whole to the level slot 0x8014B950 by INIT 0x8015BA24/0x8015D2E8 -> 0x8002B4C4 mode 1 (staged at 0x80142150, cap 0xCF28). Entries (I, static): 0x8014b998 <- object handler table word 0x8010C5CC (jalr 0x8002AABC/0x8002AE9C); 0x8014bc24 <- INIT hook 0x8015E248 (table 0x80158954 levels [4]). Runtime evidence: pending.",
+      "extents": [
+        {
+          "file": "FOG/AIRBASEX.FOG",
+          "file_offset": "0x2c3000",
+          "address": "0x0",
+          "size": "0x800",
+          "sha256": "c4639ea17a0c4b84047ad9640e53f1158537a885148527d4d4802afd7d45f8fb",
+          "load_addr": "0x8014B950",
+          "entries": [
+            "0x8014b998",
+            "0x8014bc24"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "fixed_address_extents",
+      "allow_missing": true,
+      "note": "ARENA1.OVL (ID word 0x20) member of FOG/ARENA01.FOG at 0x21b000, 3 sectors; level ids [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42]; loaded whole to the level slot 0x8014B950 by INIT 0x8015BA24/0x8015D2E8 -> 0x8002B4C4 mode 1 (staged at 0x80142150, cap 0xCF28). Entries (I, static): 0x8014b9e0 <- INIT hook 0x8015E248 (table 0x80158954 levels [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42]); 0x8014ba1c <- boot jal 0x8003a6d4,0x8003f190,0x800ac65c; 0x8014c49c <- boot jal 0x8003ad90; 0x8014c528 <- boot jal 0x8008c5dc; 0x8014c8a4 <- boot jal 0x80064558,0x80064784. Runtime evidence: pending. Identical copies (same SHA-256) in: disc1 ARENA02.FOG@0x304000, disc1 ARENA03.FOG@0x33b000, disc1 ARENA04.FOG@0x305800, disc1 ARENA05.FOG@0x209800, disc1 ARENA06.FOG@0x220000, disc1 ARENA07.FOG@0x209800, disc1 ARENA08.FOG@0x1e8800, disc1 ARENA09.FOG@0x318000, disc1 ARENA10.FOG@0x234800, disc1 ARENA11.FOG@0x212800, disc1 ARENA12.FOG@0x223000, disc1 ARENA13.FOG@0x24b000, disc1 ARENA14.FOG@0x313800, disc1 ARENA15.FOG@0x206800, disc1 ARENA16.FOG@0x216800, disc1 ARENA17.FOG@0x1f6800, disc1 ARENA18.FOG@0x1e7000, disc1 ARENA19.FOG@0x223800, disc1 ARENA20.FOG@0x21a000.",
+      "extents": [
+        {
+          "file": "FOG/ARENA01.FOG",
+          "file_offset": "0x21b000",
+          "address": "0x0",
+          "size": "0x1800",
+          "sha256": "cf754bca7722d7fad4535a9b61cec408fe531b6898dc4287fb92dd237ef6ca84",
+          "load_addr": "0x8014B950",
+          "entries": [
+            "0x8014b9e0",
+            "0x8014ba1c",
+            "0x8014c49c",
+            "0x8014c528",
+            "0x8014c8a4"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "fixed_address_extents",
+      "allow_missing": true,
+      "note": "BRIDGE.OVL (ID word 0xd) member of FOG/BRIDGE.FOG at 0x39f000, 1 sectors; level ids [3]; loaded whole to the level slot 0x8014B950 by INIT 0x8015BA24/0x8015D2E8 -> 0x8002B4C4 mode 1 (staged at 0x80142150, cap 0xCF28). Entries (I, static): 0x8014b9e8 <- INIT hook 0x8015E248 (table 0x80158954 levels [3]). Runtime evidence: pending.",
+      "extents": [
+        {
+          "file": "FOG/BRIDGE.FOG",
+          "file_offset": "0x39f000",
+          "address": "0x0",
+          "size": "0x800",
+          "sha256": "ddce43e885a22c09bed9610219b4a13eb36b99cdcb61306f8c2dce884adedfb1",
+          "load_addr": "0x8014B950",
+          "entries": [
+            "0x8014b9e8"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "fixed_address_extents",
+      "allow_missing": true,
+      "note": "COLO.OVL (ID word 0xb) member of FOG/COLO.FOG at 0x3b7000, 3 sectors; level ids [0]; loaded whole to the level slot 0x8014B950 by INIT 0x8015BA24/0x8015D2E8 -> 0x8002B4C4 mode 1 (staged at 0x80142150, cap 0xCF28). Entries (I, static): 0x8014bbd0 <- INIT hook 0x8015E248 (table 0x80158954 levels [0]); 0x8014bc54 <- object handler table word 0x8010C574 (jalr 0x8002AABC/0x8002AE9C) + object handler table word 0x8010C588 (jalr 0x8002AABC/0x8002AE9C); 0x8014c140 <- object handler table word 0x8010C594 (jalr 0x8002AABC/0x8002AE9C). Runtime evidence: COLO.OVL observed in the slot in COLO gameplay 2026-12-07 (6144/6144 bytes).",
+      "extents": [
+        {
+          "file": "FOG/COLO.FOG",
+          "file_offset": "0x3b7000",
+          "address": "0x0",
+          "size": "0x1800",
+          "sha256": "76fe8c6988d70611a4aff9c90c078eeec9c6a4795e80e1f1bd4973d0b5abec07",
+          "load_addr": "0x8014B950",
+          "entries": [
+            "0x8014bbd0",
+            "0x8014bc54",
+            "0x8014c140"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "fixed_address_extents",
+      "allow_missing": true,
+      "note": "HWAY.OVL (ID word 0xc) member of FOG/HWAY.FOG at 0x3d1800, 7 sectors; level ids [2]; loaded whole to the level slot 0x8014B950 by INIT 0x8015BA24/0x8015D2E8 -> 0x8002B4C4 mode 1 (staged at 0x80142150, cap 0xCF28). Entries (I, static): 0x8014b980 <- object handler table word 0x8010C56C (jalr 0x8002AABC/0x8002AE9C); 0x8014bc94 <- INIT hook 0x8015E248 (table 0x80158954 levels [2]); 0x8014beb0 <- boot jal 0x800410f0. Runtime evidence: pending.",
+      "extents": [
+        {
+          "file": "FOG/HWAY.FOG",
+          "file_offset": "0x3d1800",
+          "address": "0x0",
+          "size": "0x3800",
+          "sha256": "be3e34e891881dda79a16097009002097649ecd786284ab3a014fb7af4399760",
+          "load_addr": "0x8014B950",
+          "entries": [
+            "0x8014b980",
+            "0x8014bc94",
+            "0x8014beb0"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "fixed_address_extents",
+      "allow_missing": true,
+      "note": "GULAG.OVL (ID word 0x1e) member of FOG/MOVIE1.FOG at 0x254000, 1 sectors; level ids [14, 21, 22]; loaded whole to the level slot 0x8014B950 by INIT 0x8015BA24/0x8015D2E8 -> 0x8002B4C4 mode 1 (staged at 0x80142150, cap 0xCF28). Entries (I, static): 0x8014b978 <- INIT hook 0x8015E248 (table 0x80158954 levels [14, 21, 22]). Runtime evidence: pending. Identical copies (same SHA-256) in: disc2 GULAG.FOG@0x3c1000, disc2 MOVIE2.FOG@0x254000.",
+      "extents": [
+        {
+          "file": "FOG/MOVIE1.FOG",
+          "file_offset": "0x254000",
+          "address": "0x0",
+          "size": "0x800",
+          "sha256": "a87cd0982e32a93590579b30fc29ef8b0943db8b0eaa26d7b5ea339353f2188a",
+          "load_addr": "0x8014B950",
+          "entries": [
+            "0x8014b978"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "fixed_address_extents",
+      "allow_missing": true,
+      "note": "TRAIN.OVL (ID word 0x10) member of FOG/TRAIN.FOG at 0x2a5000, 4 sectors; level ids [5]; loaded whole to the level slot 0x8014B950 by INIT 0x8015BA24/0x8015D2E8 -> 0x8002B4C4 mode 1 (staged at 0x80142150, cap 0xCF28). Entries (I, static): 0x8014baac <- INIT hook 0x8015E248 (table 0x80158954 levels [5]); 0x8014c2a4 <- object handler table word 0x8010C57C (jalr 0x8002AABC/0x8002AE9C). Runtime evidence: pending.",
+      "extents": [
+        {
+          "file": "FOG/TRAIN.FOG",
+          "file_offset": "0x2a5000",
+          "address": "0x0",
+          "size": "0x2000",
+          "sha256": "e9716d194a7e90469df5a011ed6b3a6e1f8bf4315bbeeda46d3e2b8c3148bc07",
+          "load_addr": "0x8014B950",
+          "entries": [
+            "0x8014baac",
+            "0x8014c2a4"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "fixed_address_extents",
+      "allow_missing": true,
+      "note": "TRAIN2.OVL (ID word 0x11) member of FOG/TRAIN2.FOG at 0x3a2800, 1 sectors; level ids [6]; loaded whole to the level slot 0x8014B950 by INIT 0x8015BA24/0x8015D2E8 -> 0x8002B4C4 mode 1 (staged at 0x80142150, cap 0xCF28). Entries (I, static): 0x8014bb24 <- INIT hook 0x8015E248 (table 0x80158954 levels [6]). Runtime evidence: pending.",
+      "extents": [
+        {
+          "file": "FOG/TRAIN2.FOG",
+          "file_offset": "0x3a2800",
+          "address": "0x0",
+          "size": "0x800",
+          "sha256": "23f90b0da7ed384fce03980cac5ef0988b7164f87db772af3c7d63301d17705e",
+          "load_addr": "0x8014B950",
+          "entries": [
+            "0x8014bb24"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "fixed_address_extents",
+      "allow_missing": true,
+      "note": "WRECK.OVL (ID word 0x12) member of FOG/WRECK.FOG at 0x395800, 1 sectors; level ids [7]; loaded whole to the level slot 0x8014B950 by INIT 0x8015BA24/0x8015D2E8 -> 0x8002B4C4 mode 1 (staged at 0x80142150, cap 0xCF28). Entries (I, static): 0x8014ba84 <- INIT hook 0x8015E248 (table 0x80158954 levels [7]). Runtime evidence: pending.",
+      "extents": [
+        {
+          "file": "FOG/WRECK.FOG",
+          "file_offset": "0x395800",
+          "address": "0x0",
+          "size": "0x800",
+          "sha256": "5183fa72d5b5fc02e1e7f85eb79b83a8e7fd9f4e89be073dae3c277b6efb22b9",
+          "load_addr": "0x8014B950",
+          "entries": [
+            "0x8014ba84"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "fixed_address_extents",
+      "allow_missing": true,
+      "note": "FUN_8001DA48 (boot EXE), the per-frame world renderer, as the game runs it: its first call (frame 32126 in COLO New Game, 2026-12-07 debug-server wtrace) goes through jalr t0,t1 at 0x8001DA9C to the patcher 0x8001125C, which stores a nop over that jalr (sw zero,-8(t0) at 0x80011294, ra 0x8001D018). Extent 0x8001DA48..0x8001F264 = REA ranges of FUN_8001DA48 (it also contains FUN_8001ECF4). Same mechanism as SF3 0x8001E0D0. With floor 0x142000 the patched function fails the text guard and runs interpreted (COLO: text place 59,620 dispatches in ~10k frames). Serves because game.toml sets overlay_region_floor 0x10000 (as SF3).",
+      "extents": [
+        {
+          "file": "SCUS_944.51",
+          "file_offset": "0x800",
+          "base": "0x80010000",
+          "address": "0x8001DA48",
+          "size": "0x181C",
+          "sha256": "2fc5d3fa96b04180472c0cefeff419c682e9dee2cc69b67a6e5c819b722faa48",
+          "load_addr": "0x8001DA48",
+          "entries": [
+            "0x8001da48",
+            "0x8001ecf4"
+          ],
+          "runtime_patches": [
+            {
+              "address": "0x8001DA9C",
+              "stock": "0x01204009",
+              "value": "0x00000000",
+              "reason": "the game replaces this jalr with a nop at runtime (patcher 0x8001125C, store at 0x80011294)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "method": "fixed_address_extents",
+      "allow_missing": true,
+      "note": "Run-time code copy: boot 0x80075FF4 (once, gated by gp+0x504) copies 0x18 words from 0x800107B4 (a position-independent GTE routine, jr ra at 0x80010808) to 0x80076044 with memcpy 0x80010750 (call 0x80076018). The file holds zeros at 0x80076040..0x800760A4, so the static FUN_80076044 is compiled from zeros. Observed 2026-12-07 (wtrace, frame 28496 entering COLO; RAM equals source bytes). 9 jal sites call 0x80076044 (0x80074CD0..0x80075CB8); COLO: 6,849 interpreted entries in ~10k frames.",
+      "extents": [
+        {
+          "file": "SCUS_944.51",
+          "file_offset": "0x800",
+          "base": "0x80010000",
+          "address": "0x800107B4",
+          "size": "0x60",
+          "sha256": "385af52c75656a6bad7cb5493b237a0a429f1d8551afad01a66efc0c1ec007d9",
+          "load_addr": "0x80076044",
+          "entries": [
+            "0x80076044"
+          ]
+        }
+      ]
+    }
+  ],
+  "expected_records": 17,
+  "notes": [
+    "Disc 1 only (SCUS-94451). Disc 2 level overlays (DARKMUSE, CHINBOSS, DISCO, MOSCOW, MOSCOW2, MOSCOW3, GULAG2, LABS1, LABS2, SLUMS, SLUMS2, GARAGE) live only in Disc 2 FOGs and need their own profile. Level object code (lazy-linked OBJ_* handlers) lives in each level's DLF.RFF, relocated into the heap at run time (COLO: base 0x801A3C50); it is not covered here and compiles through the runtime overlay cache. The last two images (renderer runtime patch, run-time code copy) sit in the boot EXE text, so they serve only with game.toml [runtime] overlay_region_floor = 0x10000."
+  ]
+}

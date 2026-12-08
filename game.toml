@@ -44,7 +44,20 @@ overlay_cache = true
 # (text end 0x1EC800) that code is classed as EXE text and interpreted. Verified
 # 2026-12-07: HLE and cold LLE boots reach the title; interpreted dispatches during
 # the intro FMV drop from ~70M per 3000 frames to ~1.5k total.
-overlay_region_floor = "0x142000"
+# Lowered from 0x142000 to 0x10000 (as Syphon Filter 3) because the game also writes code
+# into its own EXE text, below the old floor, where the text guard sends it to the
+# interpreter: (1) the world renderer FUN_8001DA48 gets a nop over its jalr t0,t1 at
+# 0x8001DA9C on the first renderer call in a level (patcher 0x8001125C, store at
+# 0x80011294); (2) 0x18 words of a GTE routine are copied from 0x800107B4 into the zero
+# hole 0x80076044 (copy at 0x80075FF4 via memcpy 0x80010750), so the static compile there
+# is of zeros. aot/overlays.json carries both as images; they serve only at this floor.
+# Measured 2026-12-07 in Colorado gameplay (HLE, New Game, 10,000 frames from the first
+# gameplay frame, cold overlay cache): interpreted blocks 150,700 -> 29,901, instructions
+# 34.1M -> 14.8M; 0x80076044 12,138 -> 0 entries; FUN_8001DA48 blocks 74,523 -> 0.
+# What remains is the level's DLF.RFF object code in the heap and the lazy-link stubs.
+# Needs psxrecomp 97dfa8fa ("Apply a title's overlay region floor at game entry"), which
+# the pinned 9c0c0afa contains: without it a lowered floor breaks the cold LLE BIOS boot.
+overlay_region_floor = "0x10000"
 
 [video]
 renderer = "opengl"
