@@ -35,8 +35,6 @@ here, not done:
 - **Widescreen 16:9** in 3D gameplay, with menus, briefings and movies kept 4:3.
 - **Smooth Motion, 60 fps**: in-between frames for the game's 20 fps, at the original game speed.
 - **Draw distance**, **camera wall collision**, **near wall drawing** and **fast loading**.
-- **Controller**: DualShock analog mode with a deadzone, for one or two players.
-- Memory card saves and save states.
 
 |           |             |
 | --------- | ----------- |
@@ -93,34 +91,6 @@ syphon-filter-2-recomp/
 └── VERSION                        base version
 ```
 
-Created locally and never committed (gitignored): `disc/` and `bios/` (your dumps), `generated/` (game code
-recompiled from your disc), `build*/` (build trees), `analysis/` (files extracted from the disc, test output) and
-`evidence/` (reverse-engineering exports).
-
-<!-- retcomm-readme-launcher -->
-
-## Retro Launcher
-
-You can run this title **standalone** (download the release zip, point it at
-your disc, play), or manage installs, updates, and disc/BIOS wiring with
-**[Retro Launcher](https://github.com/RetroPortingToolKit/Retro-Launcher)** —
-the Retro Compilation Manager hub for self-compiling recomps.
-
-[Downloads](https://github.com/RetroPortingToolKit/Retro-Launcher/releases) ·
-[Full README & features](https://github.com/RetroPortingToolKit/Retro-Launcher#readme)
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/RetroPortingToolKit/Retro-Launcher/main/docs/screenshots/hub-and-game-launcher.png" alt="Retro hub with a background build, next to a title’s recomp-ui launcher" width="720">
-</p>
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/RetroPortingToolKit/Retro-Launcher/main/docs/screenshots/queue-and-background-build.png" alt="Background cmake build with titles queued" width="720">
-</p>
-
-Retro checks for updates, installs the prebuilt release zips, and automates
-BIOS/ROM/save plumbing so you are not stuck repeating each game’s first run by hand.
-
-<!-- /retcomm-readme-launcher -->
 
 # Legal
 
