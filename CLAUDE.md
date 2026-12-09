@@ -99,6 +99,10 @@ it is proven and copied here.
 
 - `scratchpad.md` (local) is the running log: baseline facts, findings, decisions, open questions, and a
   "Handoff" at the end. Read it first; update it at the end of each session.
+- **Agent skills.** Load `ps1-recomp` and `syphon-filter-engine` before PSXRecomp or engine work. They are copies
+  from `thypirate/psx-recomp-skills` in `.claude/skills/` and `.agents/skills/` (gitignored). Re-copy them after
+  each skills release. A new worktree doesn't get them from git, so copy them in too, and name them in every
+  Codex brief.
 - Tag lessons for the recomp skills at the start of the line: `[skill:ps1]` (any PS1 game) or `[skill:sf]`
   (Syphon Filter engine).
 - Bump the `psxrecomp` submodule deliberately, and record why in `scratchpad.md`.

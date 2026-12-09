@@ -34,6 +34,8 @@ Claude Code also works in this repo, often at the same time. To avoid stepping o
 - Work in your own git worktree and branch (`git worktree add ../sf2-<task>-tree -b <type>/<task> main`), with
   your own build folder inside it.
 - Use your own debug port. Codex: **4550-4569**. Claude uses the rest of 4500-4599. SF3 sessions use 43xx/44xx.
+- Load the `ps1-recomp` and `syphon-filter-engine` skills from `.agents/skills/` before you start. They are
+  gitignored copies, so a new worktree needs them copied in (the brief says when they are there).
 - Each task comes with a brief from Claude or the owner: goal, files you own, savestates, done criteria. Don't edit
   files outside your brief; if you must, say so in your report.
 - Deliverable: the diff, a short report (findings with evidence, before/after numbers, open questions) and, for

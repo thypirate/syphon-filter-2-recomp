@@ -98,3 +98,7 @@ starvation_dump.jsonl
 /evidence/
 /gameplay-recording/
 /SKILL-FEEDBACK.md
+
+# Agent skills (copied from thypirate/psx-recomp-skills; re-copy after each skills release)
+/.claude/skills/
+/.agents/skills/
