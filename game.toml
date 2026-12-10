@@ -30,6 +30,13 @@ known_crc32 = [
 ]
 
 [recompiler]
+# sf2.enhancement.character-geometry hooks these instructions (src/sf2_character_geometry.c): the character
+# renderers' draw entries (A 0x8001ADA4, B 0x8001B63C), the instruction after each packet SXY store, and the object
+# renderer's entry and triangle store (held guns join the character depth test).
+mod_instruction_sites = ["0x8001ADA4", "0x8001B63C",
+                         "0x8001B218", "0x8001B224", "0x8001B230", "0x8001B2C8", "0x8001B2D0", "0x8001B2D8", "0x8001B324",
+                         "0x8001B99C", "0x8001B9A4", "0x8001B9AC", "0x8001BA54",
+                         "0x800188E0", "0x80018BA0"]
 seeds = "seeds/ghidra_funcs.txt"
 out_dir = "generated"
 strict = true
