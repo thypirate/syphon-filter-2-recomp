@@ -59,6 +59,18 @@ build-win/SyphonFilter2_Recompiled.exe
 - `game.toml [runtime] overlay_region_floor = 0x142000`: the overlay arena is a zero hole inside the boot EXE text
   (overlays at 0x80142150 / 0x8014B950 / 0x80158878). Without it overlay code is classed as EXE text and interpreted.
 
+## Savestates of every level
+
+Test every fix and feature on every level. `scripts/make_level_saves.py` makes one savestate per campaign level
+(first gameplay frame after the briefing; both discs) plus Title and One/Two Player, and checks each in a fresh
+process. Run it on a copy of a build that has the two-disc roster in its `game.toml`; redo it after code, hook or
+flavor changes (savestates only load on the build that made them). Layout = the playtest kits' `saves/` and
+`saves-garage/` folders (`analysis/levelsaves/library/` by default; slot map in the script's docstring).
+
+```bash
+python -I scripts/make_level_saves.py --exe <build copy>/SyphonFilter2_Recompiled.exe --title
+```
+
 ## Testing against the original
 
 `psx-beetle` (Beetle PSX standalone with the framework's hook patches) runs the same disc with the same JSON debug
