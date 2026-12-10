@@ -76,6 +76,9 @@ renderer = "opengl"
 aspect_ratio = "4:3"
 geometry_correction = true
 perspective_texturing = true
+# Tier-2 PGXP: carry precision through CPU add/sub/shift/merge. MOSCOW snow flakes are projected with RTPS,
+# then split and repacked on the CPU; without this they lose sub-pixel precision and step on the native grid.
+pgxp_cpu_mode = true
 
 # Widescreen is selected by the sf2.enhancement.widescreen package (launcher: Mods > Widescreen > Aspect ratio);
 # 4:3 stays the original game. The GTE-activity game-mode detector keeps menus, briefings and FMV at 4:3.
