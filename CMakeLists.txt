@@ -70,6 +70,7 @@ psxrecomp_add_game_runtime(psx-runtime
                    "${CMAKE_CURRENT_SOURCE_DIR}/src/sf2_character_geometry.c"
                    "${CMAKE_CURRENT_SOURCE_DIR}/src/sf2_near_clip.c"
                    "${CMAKE_CURRENT_SOURCE_DIR}/src/sf2_scene.c"
+                   "${CMAKE_CURRENT_SOURCE_DIR}/src/sf2_fast_loading.c"
     # CODEGEN_SETUP_SOURCES — add with recomp-ui / wizard later
 )
 
