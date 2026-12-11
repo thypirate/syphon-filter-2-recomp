@@ -62,6 +62,8 @@ psxrecomp_add_game_runtime(psx-runtime
     # it fails instead of building a setup host.
     GEN_MARKER "generated/SCUS_944.51_dispatch.c"
     GEN_FULL_GLOB "generated/SCUS_944.51_full_*.c"
+    # Static overlay shard built by `generate` from aot/overlays.json (static_output).
+    GAME_OVERLAY_STATIC_C "${CMAKE_CURRENT_SOURCE_DIR}/generated/overlays_static.c"
     # CODEGEN_SETUP_SOURCES — add with recomp-ui / wizard later
 )
 
