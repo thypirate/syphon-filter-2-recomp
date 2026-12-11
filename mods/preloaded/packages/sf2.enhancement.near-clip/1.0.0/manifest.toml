@@ -1,0 +1,22 @@
+format_version = 5
+id = "sf2.enhancement.near-clip"
+version = "1.0.0"
+name = "Near Wall Drawing"
+author = "syphon-filter-2-recomp"
+description = "Draws world polygons that pass behind the camera instead of dropping them or drawing them stretched, so walls and floors next to the camera do not vanish or tear. Needs the OpenGL renderer. SF2_NEAR_CLIP=0 turns it off for a test run."
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "SCUS-94451"
+
+[[feature]]
+id = "near-clip"
+name = "Near Wall Drawing"
+description = "Walls and floors running past the camera stay drawn instead of disappearing or stretching."
+group = "Video"
+default_enabled = true
+
+[[plugin]]
+feature = "near-clip"
+id = "sf2.near-clip"

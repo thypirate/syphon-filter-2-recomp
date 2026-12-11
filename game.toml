@@ -36,12 +36,18 @@ known_crc32 = [
 # sf2.enhancement.character-geometry (src/sf2_character_geometry.c): the character renderers' draw entries
 # (A 0x8001ADA4, B 0x8001B63C), the instruction after each packet SXY store, and the object renderer's entry and
 # triangle store (held guns join the character depth test).
+# sf2.enhancement.near-clip (src/sf2_near_clip.c): the world renderer's flag-sum drop, facing branch, packet links,
+# quad-half test, size-test call and no-split branches; the subdividers' sub-quad links; the object triangle store
+# (0x80018BA0, shared with character-geometry).
 mod_instruction_sites = ["0x8001DBE8", "0x8001DC24", "0x8001F600", "0x8001F608",
                          "0x8001AAB4", "0x800188C0", "0x80099F48",
                          "0x8001ADA4", "0x8001B63C",
                          "0x8001B218", "0x8001B224", "0x8001B230", "0x8001B2C8", "0x8001B2D0", "0x8001B2D8", "0x8001B324",
                          "0x8001B99C", "0x8001B9A4", "0x8001B9AC", "0x8001BA54",
-                         "0x800188E0", "0x80018BA0"]
+                         "0x800188E0", "0x80018BA0",
+                         "0x8001E60C", "0x8001E6AC", "0x8001E7D8", "0x8001E958", "0x8001E988", "0x8001EA98",
+                         "0x8001EB48", "0x8001EB50", "0x8001EB78",
+                         "0x800202B4", "0x80020360", "0x8002040C", "0x800204C0", "0x80021200", "0x800212AC"]
 seeds = "seeds/ghidra_funcs.txt"
 out_dir = "generated"
 strict = true
@@ -76,6 +82,9 @@ renderer = "opengl"
 aspect_ratio = "4:3"
 geometry_correction = true
 perspective_texturing = true
+# Tier-2 PGXP: carry precision through CPU add/sub/shift/merge. MOSCOW snow flakes are projected with RTPS,
+# then split and repacked on the CPU; without this they lose sub-pixel precision and step on the native grid.
+pgxp_cpu_mode = true
 
 # Widescreen is selected by the sf2.enhancement.widescreen package (launcher: Mods > Widescreen > Aspect ratio);
 # 4:3 stays the original game. The GTE-activity game-mode detector keeps menus, briefings and FMV at 4:3.
