@@ -10,8 +10,8 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 
 
 <p align="center">
-  <img src="assets/syphon-filter2_front.png" alt="Syphon Filter 2 cover art" width="397"><br>
-  <sub>COVER ART © SONY INTERACTIVE ENTERTAINMENT LLC.</sub>
+  <img src="assets/sf2-bridge-gameplay.jpg" alt="Gabe Logan on the bridge road, running in the recompiled port" width="640"><br>
+  <sub>Screenshot of the recompiled port (the bridge level, 4:3, 4x internal resolution). Syphon Filter 2 © Sony Interactive Entertainment LLC.</sub>
 </p>
 
 # Status
@@ -71,6 +71,10 @@ build-win/SyphonFilter2_Recompiled.exe
 Put your dumps in `disc/` and `bios/` first (both are gitignored). `generated/`, the game code recompiled from
 your disc, stays on your machine and is never committed.
 
+The launcher comes with no cover art. To show your own, put a PNG, JPG or TGA image in
+`build-win\artwork\SCUS-94451\` (Disc 1) and `build-win\artwork\SCUS-94492\` (Disc 2). A file with `front` in its
+name is shown first.
+
 # Folder structure
 
 ```text
@@ -80,11 +84,10 @@ syphon-filter-2-recomp/
 ├── seeds/, codegen_setup.*        recompiler inputs (function entry points)
 ├── catalog_identity.json, disc_probe.json, .recomp.json   disc identity from the scaffold's probe
 ├── mods/preloaded/                option packages (one per feature, as features arrive)
-├── assets/                        the app icon and the cover art
-├── launcher_assets/               the launcher's box art
+├── assets/                        the app icon and the README screenshot
 ├── packaging/                     release recipe and player instructions
 ├── scripts/                       our tools: packaging, FOG level-pack listing (fog_list.py)
-├── tools/                         symbol sync
+├── tools/                         symbol sync, app icon build (tools/icon, see assets/ICON_SOURCE.md)
 ├── psxrecomp/                     the framework (submodule: thypirate/psxrecomp fork)
 ├── recomp-ui/                     the launcher (submodule: thypirate/recomp-ui fork)
 ├── CLAUDE.md, AGENTS.md           working notes for the AI agents on this project
