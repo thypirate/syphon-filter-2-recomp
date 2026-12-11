@@ -86,3 +86,14 @@ foreach(_PSX_RUNTIME_CONFIG game.toml game_options.toml)
             VERBATIM)
     endif()
 endforeach()
+
+# Stage shaders/ next to game.toml: [video] post_shader names shaders/polish.pfx (relative to the exe folder), and
+# the launcher's Display > Post-effect preset list is every shaders/*.pfx there.
+if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/shaders")
+    add_custom_command(TARGET psx-runtime POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/shaders"
+            "$<TARGET_FILE_DIR:psx-runtime>/shaders"
+        COMMENT "Staging shaders/"
+        VERBATIM)
+endif()
