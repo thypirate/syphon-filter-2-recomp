@@ -111,6 +111,16 @@ it is proven and copied here.
 
 - `scratchpad.md` (local) is the running log: baseline facts, findings, decisions, open questions, and a
   "Handoff" at the end. Read it first; update it at the end of each session.
+- **Agent skills.** Load `ps1-recomp` and `syphon-filter-engine` before PSXRecomp or engine work. They are copies
+  from `thypirate/psx-recomp-skills` in `.claude/skills/` and `.agents/skills/` (gitignored). Re-copy them after
+  each skills release. A new worktree doesn't get them from git, so copy them in too, and name them in every
+  Codex brief.
+- **Learn from SF3.** The skills hold the general lessons; the SF3 port (`thypirate/syphon-filter-3-recomp`,
+  local clone path in `scratchpad.md`) holds the working code. Before porting or fixing a feature SF3 already has,
+  read its `src/sf3_*.c` module, `CHANGELOG.md`, the matching `briefs/*-report.md`, `docs/EQ_GATE.md` and
+  `docs/RELEASING.md`, and the local `why.md` and `scratchpad.md` there. Copy SF3 code as `sf2_*.c` and find
+  each hook site in SF2 by byte pattern, never by SF3 address. Codex briefs give the clone path and the SF3 files
+  to read.
 - Tag lessons for the recomp skills at the start of the line: `[skill:ps1]` (any PS1 game) or `[skill:sf]`
   (Syphon Filter engine).
 - Bump the `psxrecomp` submodule deliberately, and record why in `scratchpad.md`.
