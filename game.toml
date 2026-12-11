@@ -105,6 +105,29 @@ vsync = "off"
 # A player's settings.toml [video] render_thread (launcher: Settings > Display > Render thread) wins over this
 # default; PSX_RENDER_THREAD=0/1 wins over both for one run.
 render_thread = true
+# "Smooth" is the default look, as in the Syphon Filter 3 port: the same models and textures, sub-pixel geometry
+# (PGXP), perspective-correct textures, stable 3D texture filtering, fine dithering and the polish post shader
+# (light sharpening/colour on 3D pixels only; the build stages shaders/ next to game.toml).
+# These are only baselines: the launcher's Display and PGXP pages override each one per player (settings.toml).
+# Classic PS1 rendering = Texture filtering nearest, Dithering on, Post-effect "Off (original picture)", Movie
+# filtering nearest (env: PSX_TEXTURE_FILTER=0 PSX_DITHERING=1 PSX_POST_SHADER= PSX_FMV_FILTER=nearest).
+# Without vertex correction the 3D mask is empty, so use shaders/polish_all.pfx for the polish.
+# The PGXP depth buffer stays off (SF3 has it on): SF2 draws its sky/backdrop close to the camera and relies on the
+# painter order, so with depth the backdrop covers the level. Measured 2026-12-11 (analysis/render, depth only vs
+# classic): the AIRBASE corridor's end wall shows the night skyline, a COLO mountainside behind Gabe turns into sky.
+# SF3 fixed the same fault by marking its backdrop draw as painter order (psxrecomp b155757a + sf3_scene.c
+# mark_background_packet); SF2's backdrop draw is not found yet.
+pgxp_depth_buffer = false
+texture_filtering = "stable"
+dithering = "fine"
+post_shader = "shaders/polish.pfx"
+# The launcher's Display page lists every shaders/*.pfx by its "# name:" line: Polish (default), Vivid, Cinematic,
+# Crisp, "Polish, every pixel" and "Off (original picture)". Each reads the `mask3d` input, so only 3D pixels change
+# and the HUD, menus, subtitles and movies keep the game's exact pixels. Bloom stays 0 (off), as in SF3.
+# Enhanced cleans the 24-bit movies and any 15-bit MDEC still: deblocking on the 8x8 MDEC grid, 4:2:0 colour
+# rebuilt with luma guidance and an edge-aware upscale. Presentation only. Display > Image filtering > Movie filtering.
+fmv_filter = "enhanced"
+fmv_chroma_smoothing = false
 
 # Widescreen is selected by the sf2.enhancement.widescreen package (launcher: Mods > Widescreen > Aspect ratio);
 # 4:3 stays the original game. The GTE-activity game-mode detector keeps menus, briefings and FMV at 4:3.
