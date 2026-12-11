@@ -39,6 +39,10 @@ known_crc32 = [
 # sf2.enhancement.near-clip (src/sf2_near_clip.c): the world renderer's flag-sum drop, facing branch, packet links,
 # quad-half test, size-test call and no-split branches; the subdividers' sub-quad links; the object triangle store
 # (0x80018BA0, shared with character-geometry).
+# sf2.enhancement.smooth-motion (src/sf2_scene.c): FrameEnd, the libgpu list DMA start, the world renderer's entry,
+# after its RTPT and the quad-half corner move; the subdividers' calls (top level and recursion); the character
+# renderers' after-RTPT and triangle loads; the object renderer after its RTPT. It also shares the sites above (polygon
+# test, packet links, sub-quad links, character entries and packet stores, object entry and triangle store).
 mod_instruction_sites = ["0x8001DBE8", "0x8001DC24", "0x8001F600", "0x8001F608",
                          "0x8001AAB4", "0x800188C0", "0x80099F48",
                          "0x8001ADA4", "0x8001B63C",
@@ -47,7 +51,10 @@ mod_instruction_sites = ["0x8001DBE8", "0x8001DC24", "0x8001F600", "0x8001F608",
                          "0x800188E0", "0x80018BA0",
                          "0x8001E60C", "0x8001E6AC", "0x8001E7D8", "0x8001E958", "0x8001E988", "0x8001EA98",
                          "0x8001EB48", "0x8001EB50", "0x8001EB78",
-                         "0x800202B4", "0x80020360", "0x8002040C", "0x800204C0", "0x80021200", "0x800212AC"]
+                         "0x800202B4", "0x80020360", "0x8002040C", "0x800204C0", "0x80021200", "0x800212AC",
+                         "0x8001413C", "0x800F2D88", "0x8001DA48", "0x8001E268", "0x8001EB14",
+                         "0x8001F770", "0x8001F7A0", "0x8002055C", "0x80020580", "0x80021310",
+                         "0x8001AF70", "0x8001B804", "0x8001B10C", "0x8001B8CC", "0x80018A60"]
 seeds = "seeds/ghidra_funcs.txt"
 out_dir = "generated"
 strict = true
@@ -85,6 +92,19 @@ perspective_texturing = true
 # Tier-2 PGXP: carry precision through CPU add/sub/shift/merge. MOSCOW snow flakes are projected with RTPS,
 # then split and repacked on the CPU; without this they lose sub-pixel precision and step on the native grid.
 pgxp_cpu_mode = true
+# Smooth Motion (sf2.enhancement.smooth-motion) presents at every vblank. As in SF3: vsync off (the runtime's
+# wall-clock pacer keeps the 60 Hz cadence) and low-latency input. Measured 2026-12-11 (gameplay, running, Smooth on,
+# 960-line internal resolution): COLO / AIRBASE / MOSCOW2 / GULAG 49.7 / 53.0 / 46.6 / 54.6 vblanks per second with
+# vsync on, 52.7 / 54.8 / 53.9 / 57.8 off. Cost: possible tearing.
+low_latency_input = true
+vsync = "off"
+# Render thread on for Smooth Motion: the GL backend, and with it the in-between frames, run on their own thread,
+# next to the emulation. SF2's emulation already fills about 95% of each vblank in heavy levels, so drawing the
+# in-betweens on the emulation thread slows the game. Measured 2026-12-11, CHINBOSS, every in-between drawn:
+# 59.4 / 58.8 vblanks per second with the render thread, 50.0 / 49.7 without; same pictures and RAM.
+# A player's settings.toml [video] render_thread (launcher: Settings > Display > Render thread) wins over this
+# default; PSX_RENDER_THREAD=0/1 wins over both for one run.
+render_thread = true
 
 # Widescreen is selected by the sf2.enhancement.widescreen package (launcher: Mods > Widescreen > Aspect ratio);
 # 4:3 stays the original game. The GTE-activity game-mode detector keeps menus, briefings and FMV at 4:3.
