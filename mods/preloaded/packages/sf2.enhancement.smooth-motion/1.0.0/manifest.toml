@@ -1,0 +1,60 @@
+format_version = 5
+id = "sf2.enhancement.smooth-motion"
+version = "1.0.0"
+name = "Smooth Motion"
+author = "syphon-filter-2-recomp"
+description = "Shows two in-between frames for every game frame (20 -> 60 fps), interpolating the world, characters, objects, effects and the HUD. The game itself still runs at 20 fps, with no added input lag. OpenGL only. SF2_60FPS=1 (or 0) overrides the choice for a test run."
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "SCUS-94451"
+
+[[feature]]
+id = "smooth-motion"
+name = "Smooth Motion"
+description = "In-between frames: the picture moves at 60 fps while the game runs at its original 20 fps."
+group = "Video"
+default_enabled = true
+
+[[option]]
+feature = "smooth-motion"
+id = "frame_rate"
+label = "Frame rate"
+description = "Original shows the PS1's 20 fps. Smooth 60 fps draws two in-between frames for each game frame (OpenGL only)."
+group = "Video"
+type = "choice"
+default = "smooth"
+
+[[option.choice]]
+value = "original"
+label = "Original 20 fps"
+
+[[option.choice]]
+value = "smooth"
+label = "Smooth 60 fps (default)"
+
+[[option]]
+feature = "smooth-motion"
+id = "fades"
+label = "Screen fades"
+description = "How the game's full-screen fades move at 60 fps. The game steps a fade at 20 fps; Smooth blends each step over the two in-between frames. Auto is Smooth with PGXP vertex correction on and keeps the original steps with it off. Needs Smooth 60 fps. SF2_SMOOTH_FADES=1 (or 0) overrides the choice for a test run."
+group = "Video"
+type = "choice"
+default = "auto"
+
+[[option.choice]]
+value = "auto"
+label = "Auto: smooth, original without vertex correction (default)"
+
+[[option.choice]]
+value = "smooth"
+label = "Smooth 60 fps"
+
+[[option.choice]]
+value = "original"
+label = "Original 20 fps steps"
+
+[[plugin]]
+feature = "smooth-motion"
+id = "sf2.scene"
