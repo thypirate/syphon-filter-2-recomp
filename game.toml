@@ -66,7 +66,16 @@ geometry_correction = true
 perspective_texturing = true
 
 [controller]
-default_mode = "digital"
+# Analog, locked: Syphon Filter 2 reads the DualShock's left stick for movement (checked 2026-12-11, AIRBASE start,
+# pad in analog mode: ly=0 runs Lian through the first door as far as D-pad Up does, ly=64 walks her a shorter way,
+# ly=100 leaves her standing; D-pad Up still runs and Start still pauses). Unlocked, the emulated DualShock powers on
+# digital like a real one (Analog LED off) and the game never switches it: in the 2026-12-11 playtest the stick did
+# not move the player at the start of a level.
+default_mode = "analog"
+lock_mode = true
+# 20% radial deadzone (raw SDL units, 32767 = full tilt) for the D-pad fold and the analog sticks alike, as in
+# Syphon Filter 3: the runtime's 10% default let a worn stick that rests just off centre walk the player on its own.
+deadzone = 6554
 
 # Online mount gate: digests + track count + optional TOC fingerprint
 # (see docs/NETPLAY.md).
