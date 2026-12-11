@@ -30,6 +30,18 @@ known_crc32 = [
 ]
 
 [recompiler]
+# Mod instruction hooks.
+# sf2.enhancement.widescreen (src/sf2_widescreen.c): the world renderer's per-vertex off-screen bound store and
+# per-cell bound, the size test's x bounds, and the three origin-test compares.
+# sf2.enhancement.character-geometry (src/sf2_character_geometry.c): the character renderers' draw entries
+# (A 0x8001ADA4, B 0x8001B63C), the instruction after each packet SXY store, and the object renderer's entry and
+# triangle store (held guns join the character depth test).
+mod_instruction_sites = ["0x8001DBE8", "0x8001DC24", "0x8001F600", "0x8001F608",
+                         "0x8001AAB4", "0x800188C0", "0x80099F48",
+                         "0x8001ADA4", "0x8001B63C",
+                         "0x8001B218", "0x8001B224", "0x8001B230", "0x8001B2C8", "0x8001B2D0", "0x8001B2D8", "0x8001B324",
+                         "0x8001B99C", "0x8001B9A4", "0x8001B9AC", "0x8001BA54",
+                         "0x800188E0", "0x80018BA0"]
 seeds = "seeds/ghidra_funcs.txt"
 out_dir = "generated"
 strict = true
@@ -64,6 +76,17 @@ renderer = "opengl"
 aspect_ratio = "4:3"
 geometry_correction = true
 perspective_texturing = true
+
+# Widescreen is selected by the sf2.enhancement.widescreen package (launcher: Mods > Widescreen > Aspect ratio);
+# 4:3 stays the original game. The GTE-activity game-mode detector keeps menus, briefings and FMV at 4:3.
+[widescreen]
+gte_game_mode = true
+
+# Character renderers A (0x8001ADA4) and B (0x8001B63C): small triangles are kept only while |SX| of their first
+# vertex < 195 (slti at,t6,0xc3); widened so characters in the revealed side areas are drawn. The world renderer's
+# per-vertex bound has no immediate in SF2 (it is computed per call), so it is a hook in src/sf2_widescreen.c.
+[widescreen.cull]
+slti_sites = ["0x8001B198", "0x8001B944"]
 
 [controller]
 # Analog, locked: Syphon Filter 2 reads the DualShock's left stick for movement (checked 2026-12-11, AIRBASE start,
