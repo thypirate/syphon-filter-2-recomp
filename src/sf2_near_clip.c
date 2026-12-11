@@ -61,8 +61,9 @@
  * GULAG wall beside the camera (kinked tile lines). With the whole mod on, a black wedge at the 16:9 right edge in
  * LABS1 is filled (which part does it was not isolated).
  *
- * Not ported: SF3's links into its 60 fps scene module (sf3_scene_sub_source, sf3_subdiv_corner_placed); SF2 has no
- * such module yet.
+ * Links into Smooth Motion (sf2_scene.c, as SF3's sf3_near_clip.c does): size_test hands the queued source polygon
+ * and its corners to sf2_scene_sub_source, and sf2_subdiv_corner_placed tells the scene which corners of a sub-quad
+ * this mod placed at their projection (the in-betweens draw those there too). Both run only with near clip on.
  * Switches: SF2_NEAR_CLIP=0 off; SF2_SUBDIV_PLACE=0, SF2_SUBDIV_PARTIAL=0, SF2_SUBDIV_PLACE_MAX=<px> as in SF3.
  * Debug server: mod_cmd sf2_near "" (state and counters), "0"/"1" (off/on), "z" (zero counters), "p0/p1", "r0/r1",
  * "m<px>", "b<N>" (test runs: pause the host at vblank N); A/B switches "k0", "f0", "n0", "q0" (below). */
@@ -77,6 +78,7 @@
 
 #define ID "sf2.near-clip"
 extern int gte_geometry_correction_enabled(void);
+void sf2_scene_sub_source(uint32_t packet, unsigned n, const uint8_t order[4]); /* sf2_scene.c */
 
 static int enabled;
 /* A/B switches for test runs (mod_cmd sf2_near k0/f0/n0, or SF2_NEAR_DEBUG="k0 f0"): keep near polygons the flag-sum
@@ -312,6 +314,7 @@ static void size_test(struct CPUState* cpu, uint32_t pc) {
         return;
     /* mfhi t7 at 0x8001EB44: s3 after a triangle (0x8001E7E0), 0 after a quad (0x8001EA1C). */
     const uint32_t pkt = cpu->gpr[19] - (cpu->gpr[15] ? 0x28u : 0x34u);
+    sf2_scene_sub_source(pkt, poly_slots, poly_order);
     for (unsigned i = 0; i < poly_slots; i++)
         (void)ensure_record(cpu, pkt + k_xy[i], poly_order[i], &queued_native, &queued_attached);
 }
@@ -366,6 +369,10 @@ static void object_tri(struct CPUState* cpu, uint32_t pc) {
  * (psx_mod_pgxp_place_vertex), within place_max pixels of the game's screen midpoint: straight lines in a texture
  * then stay straight across the pieces (SF3: the Tokyo corridor painting wobbled). */
 static uint32_t sub_attached, sub_skipped, sub_nosrc, sub_unrec, sub_placed, sub_far;
+/* The last sub-quad link handled, and which of its corners were placed: sf2_scene.c's hook at the same store asks,
+ * whichever of the two plugins runs first (sf2_subdiv_corner_placed). Forgotten at every vblank, so a later frame
+ * that rebuilds the same sub-quad in the same packet slot is handled again. */
+static struct { uint32_t s3, a0, w[4]; uint8_t placed[4]; int valid; } s_last;
 static int place_on = 1;   /* mod_cmd sf2_near p0 / p1 */
 static int partial_on = 1; /* mod_cmd sf2_near r0 / r1: records from a partly recorded source */
 static int place_max = 8;  /* packet px; mod_cmd sf2_near m<px> */
@@ -376,14 +383,19 @@ static int gpu_saturated(uint32_t w) { /* a packet word (y at bit 16) */
     return x == -1024 || x == 1023 || y == -1024 || y == 1023;
 }
 static void sub_quad(struct CPUState* cpu, uint32_t pc) {
-    fire[pc >= 0x80020E44u ? F_SUBT : F_SUBQ]++;
-    if (!enabled || !subrec_on)
-        return;
     static const uint32_t uv[4] = {0xC, 0x18, 0x24, 0x30};
     const uint32_t a0 = cpu->gpr[4], s3 = cpu->gpr[19];
     uint32_t words[4];
     for (unsigned i = 0; i < 4; i++)
         words[i] = psx_mod_read_word(s3 + k_xy[i]);
+    if (s_last.valid && s_last.s3 == s3 && s_last.a0 == a0 && !memcmp(s_last.w, words, sizeof words))
+        return; /* already handled at this store */
+    s_last.valid = 1, s_last.s3 = s3, s_last.a0 = a0;
+    memcpy(s_last.w, words, sizeof words);
+    memset(s_last.placed, 0, sizeof s_last.placed);
+    fire[pc >= 0x80020E44u ? F_SUBT : F_SUBQ]++;
+    if (!enabled || !subrec_on)
+        return;
     const int quad = (psx_mod_read_word(a0 + 4) >> 24 & 8) != 0;
     /* A source corner without a record gives none to the new corners built from it; those built from the others
      * still get theirs (SF3: returning for the whole piece left a dark crack along a near helicopter rotor blade). */
@@ -467,6 +479,7 @@ static void sub_quad(struct CPUState* cpu, uint32_t pc) {
             const int32_t lim = place_max * 65536;
             if (labs((long)x16 - (long)gpu_x11(word) * 65536) <= lim && labs((long)y16 - (long)gpu_y11(word) * 65536) <= lim) {
                 psx_mod_pgxp_place_vertex(s3 + k_xy[i], word, x16, y16, (float)z);
+                s_last.placed[i] = 1;
                 sub_placed++;
             } else
                 sub_far++;
@@ -479,8 +492,16 @@ static void sub_quad(struct CPUState* cpu, uint32_t pc) {
  * captures land on the same guest frame; the debug server's own pause lands a few frames late. Inert otherwise. */
 extern int psx_host_pause_push(const char* reason);
 static uint64_t vbl, brk;
+/* sf2_scene.c, at the same sub-quad link (pc): was corner i of sub-quad s3 placed at its projection? It is drawn
+ * there then, so the in-betweens take the corner's homogeneous mix too. */
+int sf2_subdiv_corner_placed(struct CPUState* cpu, uint32_t pc, int i) {
+    sub_quad(cpu, pc);
+    return i >= 0 && i < 4 && s_last.placed[i];
+}
+
 static void vblank(void) {
     vbl++;
+    s_last.valid = 0;
     if (brk && vbl >= brk) {
         brk = 0;
         (void)psx_host_pause_push("sf2_near break");
