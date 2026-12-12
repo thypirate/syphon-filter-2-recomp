@@ -116,12 +116,13 @@ render_thread = true
 # Classic PS1 rendering = Texture filtering nearest, Dithering on, Post-effect "Off (original picture)", Movie
 # filtering nearest (env: PSX_TEXTURE_FILTER=0 PSX_DITHERING=1 PSX_POST_SHADER= PSX_FMV_FILTER=nearest).
 # Without vertex correction the 3D mask is empty, so use shaders/polish_all.pfx for the polish.
-# The PGXP depth buffer stays off (SF3 has it on): SF2 draws its sky/backdrop close to the camera and relies on the
-# painter order, so with depth the backdrop covers the level. Measured 2026-12-11 (analysis/render, depth only vs
-# classic): the AIRBASE corridor's end wall shows the night skyline, a COLO mountainside behind Gabe turns into sky.
-# SF3 fixed the same fault by marking its backdrop draw as painter order (psxrecomp b155757a + sf3_scene.c
-# mark_background_packet); SF2's backdrop draw is not found yet.
-pgxp_depth_buffer = false
+# The PGXP depth buffer is on, as in SF3. SF2 draws its sky/backdrop (world models of type 0xF0) first and close to
+# the camera and relies on the painter order: with depth alone the backdrop covered the level (AIRBASE corridor end
+# wall showed the night skyline, a COLO mountainside and a HWAY cliff turned into sky). src/sf2_scene.c marks the
+# backdrop's packets painter order at the world renderer's links (mark_background_packet), so it is drawn in the
+# game's order and never depth tested. Classic (no geometry correction) has no depth. The launcher's "PGXP depth
+# buffer" setting (settings.toml [video] pgxp_depth_buffer) or PSX_PGXP_DEPTH=0 turns it off.
+pgxp_depth_buffer = true
 texture_filtering = "stable"
 dithering = "fine"
 post_shader = "shaders/polish.pfx"

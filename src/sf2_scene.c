@@ -285,8 +285,36 @@ static void world_face(struct CPUState* cpu, uint32_t a) { /* 0x8001E60C: the fl
     (void)cache_get(cpu->gpr[T2], &s_face[2]);
     (void)cache_get(cpu->gpr[T9], &s_face[3]);
 }
-/* Not ported: SF3's PGXP painter-order mark for its background model (a separate world-renderer call at 0x8001D640,
- * for the PGXP depth buffer). SF2 has one caller of the world renderer and runs without PGXP depth. */
+/* Background in painter order (the PGXP depth buffer). SF2 has one world-renderer call (0x8001D010), made once per
+ * model; the caller tests the model's type halfword +2 against 0xF0 (0x8001CFAC), the backdrop (skyline, mountains,
+ * sky). The renderer keeps that type's low byte in the scratchpad at 0x1F8003F7 (0x8001DAEC) and, for type 0xF0,
+ * links every packet into the far OT bucket: triangles 0x1FF8 (0x8001E728), quads 0x1FFC clamped to 0x1FF8
+ * (0x8001E878). The backdrop is drawn first and close to the camera, so with whole-scene depth it would cover the
+ * level drawn after it: its corners are marked painter order (drawn in the game's order, no depth test or write).
+ * SF3 guards on its separate background call's return address; SF2 guards on the type byte and the bucket instead.
+ * Registered with psx_game_register_pgxp_instruction, so the mark holds with Smooth Motion off. */
+#define BACKGROUND_TYPE_BYTE 0x1F8003F7u
+static int background_mark_enabled(void) {
+    return gr_backend() == GR_BACKEND_OPENGL && gl_renderer_get_pgxp_depth();
+}
+static int background_model(void) { return psx_mod_read_byte(BACKGROUND_TYPE_BYTE) == 0xF0u; }
+/* 0x8001E7D8 (triangle) / 0x8001E958 / 0x8001E988 (quads): sw s3,0(t0), packet s3 complete, t0 its OT entry. */
+static void mark_background_packet(const struct CPUState* cpu, uint32_t address) {
+    if (!background_model() || cpu->gpr[T0] - cpu->gpr[S4] != 0x1FF8u) return;
+    const unsigned corners = (address & 0x1FFFFFFFu) == 0x1E7D8u ? 3 : 4;
+    const uint32_t packet = cpu->gpr[S3];
+    for (unsigned i = 0; i < corners; i++)
+        psx_mod_pgxp_mark_painter_order(packet + 8 + i * 12);
+}
+/* 0x8001EB14 (j 0x8001EAAC): a linked quad turned into the triangle of its corners 2, 1, 3 (world_half below); the
+ * moved words are marked again at their new places. s3 is past the packet; t0 no longer holds the OT entry. */
+static void mark_background_half(const struct CPUState* cpu, uint32_t address) {
+    (void)address;
+    if (!background_model()) return;
+    const uint32_t packet = cpu->gpr[S3] - 0x34u;
+    for (unsigned i = 0; i < 3; i++)
+        psx_mod_pgxp_mark_painter_order(packet + 8 + i * 12);
+}
 
 static void world_tri(struct CPUState* cpu, uint32_t a) { /* 0x8001E7D8: packet s3 complete */
     (void)a;
@@ -4959,6 +4987,10 @@ static void activate(void) {
 
 #define ID "sf2.scene"
 PSX_MOD_CONSTRUCTOR(sf2_register_scene) {
+    (void)psx_game_register_pgxp_instruction(0x8001E7D8u, 0xAD130000u, mark_background_packet, background_mark_enabled);
+    (void)psx_game_register_pgxp_instruction(0x8001E958u, 0xAD130000u, mark_background_packet, background_mark_enabled);
+    (void)psx_game_register_pgxp_instruction(0x8001E988u, 0xAD130000u, mark_background_packet, background_mark_enabled);
+    (void)psx_game_register_pgxp_instruction(0x8001EB14u, 0x08007AABu, mark_background_half, background_mark_enabled);
     (void)psx_mod_register_command("sf2_scene", command);
     (void)psx_mod_register_activation_plugin(ID, activate);
     (void)psx_mod_register_option_changed_plugin(ID, option_changed);
