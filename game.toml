@@ -43,6 +43,9 @@ known_crc32 = [
 # after its RTPT and the quad-half corner move; the subdividers' calls (top level and recursion); the character
 # renderers' after-RTPT and triangle loads; the object renderer after its RTPT. It also shares the sites above (polygon
 # test, packet links, sub-quad links, character entries and packet stores, object entry and triangle store).
+# sf2.enhancement.camera-collision (src/sf2_camera_collision.c): the actor collision call, the final camera transform
+# copy and the end of the camera shake pass (last line); it also shares the world polygon test and the object
+# renderer's entry and triangle store.
 mod_instruction_sites = ["0x8001DBE8", "0x8001DC24", "0x8001F600", "0x8001F608",
                          "0x8001AAB4", "0x800188C0", "0x80099F48",
                          "0x8001ADA4", "0x8001B63C",
@@ -54,7 +57,8 @@ mod_instruction_sites = ["0x8001DBE8", "0x8001DC24", "0x8001F600", "0x8001F608",
                          "0x800202B4", "0x80020360", "0x8002040C", "0x800204C0", "0x80021200", "0x800212AC",
                          "0x8001413C", "0x800F2D88", "0x8001DA48", "0x8001E268", "0x8001EB14",
                          "0x8001F770", "0x8001F7A0", "0x8002055C", "0x80020580", "0x80021310",
-                         "0x8001AF70", "0x8001B804", "0x8001B10C", "0x8001B8CC", "0x80018A60"]
+                         "0x8001AF70", "0x8001B804", "0x8001B10C", "0x8001B8CC", "0x80018A60",
+                         "0x8008F0D4", "0x8003109C", "0x80034CA4"]
 seeds = "seeds/ghidra_funcs.txt"
 out_dir = "generated"
 strict = true
