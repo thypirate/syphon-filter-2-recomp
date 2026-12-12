@@ -58,7 +58,7 @@ mod_instruction_sites = ["0x8001DBE8", "0x8001DC24", "0x8001F600", "0x8001F608",
                          "0x8001413C", "0x800F2D88", "0x8001DA48", "0x8001E268", "0x8001EB14",
                          "0x8001F770", "0x8001F7A0", "0x8002055C", "0x80020580", "0x80021310",
                          "0x8001AF70", "0x8001B804", "0x8001B10C", "0x8001B8CC", "0x80018A60",
-                         "0x8008F0D4", "0x8003109C", "0x80034CA4"]
+                         "0x8008F0D4", "0x8003109C", "0x80034CA4", "0x8001A278"]
 seeds = "seeds/ghidra_funcs.txt"
 out_dir = "generated"
 strict = true
