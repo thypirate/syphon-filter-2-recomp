@@ -1,0 +1,160 @@
+/* Syphon Filter 2: distant characters keep their full model.
+ *
+ * Port of Syphon Filter 3's sf3_draw_distance.c (full-model part only; same Eidetic engine). Each character type has
+ * its full model at type+0x20 and may have a simpler one at type+0x24. The character draw loop (0x80019854) stores
+ * the full model in its frame (lw s3,0x20(a3) at 0x80019CD4, sw s3,0xA8($sp) at 0x80019CE4), then, per draw, swaps in
+ * the simpler one (0x8001A23C..0x8001A278) when the type has one, the character's depth value (halfword 0x110($sp))
+ * is 0x400 or more and the byte 0x90($sp) is set: (FUN_8004AB8C() & 0xFF) == 0, stored at 0x800199AC (SF3's
+ * aiming-mode test FUN_8004c0ac, same place in the loop). The hook on that swap's store, sw $v1,0xA8($sp) at
+ * 0x8001A278, puts the full model back in $v1 ($v1 is not read again before 0x8001A2A8 / 0x8001A374 overwrite it), so
+ * the full model is drawn at any distance. Found by the far_model_select signature (syphon-filter-engine skill); the
+ * loop matches SF3's FUN_80019c18 instruction for instruction around the site, including the 0x200..0x400 fades that
+ * also read type+0x24 (0x80019EFC, 0x8001A128), which SF3 leaves alone too.
+ *
+ * The simpler model is kept when the frame's primitive buffer is nearly full: the game writes primitives from the
+ * work pointer [0x8013E6DC] into one of two buffers ([0x8011F4A0] / [0x8011F4A4], indexed by the halfword gp+0x28;
+ * size gp+0x6C; gp = 0x8011EC64, set at 0x800F8614) and does not check the room while drawing characters. The game's
+ * own check (0x800148DC..0x8001491C: base + size - pointer < 0x1451) is the same as SF3's at 0x80014A84. The world,
+ * object and subdivision renderers stop at a limit, gp+0x68 = base + size - 0x1000 (or - 0x400; 0x800130C0 /
+ * 0x800130D0; read at 0x8001DAD4, 0x80018910, 0x8001F81C, 0x80020E9C), so in SF2 a frame made heavier by full models
+ * loses scenery polygons before it overflows. Characters come first in a frame (at the hook at least 89% of the
+ * buffer was free in every test run, 10 levels), so the guard looks at the whole previous frame (track_frame_use):
+ * within 16 KB of the end, distant characters keep the simpler model for a second.
+ *
+ * Launcher: Mods > Distant Characters > Distant characters: full model (on). SF2_FULL_MODELS=0/1 overrides it for a
+ * test run; debug: mod_cmd sf2_dc [reset | full0 | full1 | margin <bytes>]. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "mod_plugins.h"
+#include "cpu_state.h"
+
+static int s_full_models = 1;
+static uint32_t s_full_kept, s_low_for_room, s_far_draws, s_far_differ; /* debug counters */
+static uint32_t s_min_room = 0xFFFFFFFFu; /* least room seen at the hook since the last "reset" (debug) */
+
+#define FAR_MODEL_STORE 0x8001A278u /* sw $v1,0xA8($sp): $v1 = the simpler model */
+#define FAR_MODEL_WORD 0xAFA300A8u
+#define WORK_PTR 0x8013E6DCu   /* next free byte of the frame's primitive buffer */
+#define WORK_BASES 0x8011F4A0u /* the two buffers' bases, indexed by the frame's buffer index [gp+0x28] */
+#define WORK_INDEX 0x8011EC8Cu /* gp+0x28 (halfword) */
+#define WORK_SIZE 0x8011ECD0u  /* gp+0x6C: buffer size, set per level */
+#define FULL_MODEL_ROOM 0x8000u /* keep the simpler model unless this much of the buffer is still free */
+/* ... and while the last frame left less than this free at its end (debug: mod_cmd sf2_dc margin <bytes>). SF3's
+ * value. Measured 2026-12-12 (21 savestates incl. GARAGE, standing and running, 16:9): SF2 runs closer to the end
+ * than SF3. The COLO opening scene (parachutists) uses 89.7% without full models (95,476 of 106,440 bytes); with
+ * full models its busiest frame is 100,520 at 16 KB, 100,792 at 8 KB and 103,596 with no margin, which is past the
+ * scenery limit (size - 0x1000 = 102,344). Every other level stays at or below 80%, LABS2 87% with or without full
+ * models. At 16 KB the simpler models stay for about a fifth of the COLO opening's vblanks. */
+static uint32_t s_margin = 0x4000u;
+#define FULL_MODEL_HOLD 60u /* vblanks the simpler models stay once the margin was crossed (no flip-flop) */
+/* Bytes left in this frame's primitive buffer (base + size - work pointer, as the game computes it at 0x800148DC for
+ * its own 0x1451-byte check), or 0 when the pointer is outside it. */
+static uint32_t work_room(void) {
+    const uint32_t idx = psx_mod_read_word(WORK_INDEX) & 1u, ptr = psx_mod_read_word(WORK_PTR),
+                   base = psx_mod_read_word(WORK_BASES + 4u * idx), size = psx_mod_read_word(WORK_SIZE);
+    if (!base || !size || size > 0x100000u || ptr < base || ptr >= base + size) return 0;
+    return base + size - ptr;
+}
+/* Characters are drawn first in a frame (scenery and objects follow), so the room left when one is drawn says little
+ * about the frame's end. Each vblank therefore samples the work pointer: a frame's packets stay in place while the
+ * game waits for its vsync, so the largest use seen in one buffer before the game moves to the other is that frame's
+ * total. */
+static uint32_t s_fill_buf = 2, s_fill_max, s_last_use, s_peak_use, s_hold;
+/* Debug statistics since the last "reset": frames seen, the largest growth of a frame's total over the one before,
+ * frames within the margin of the end and frames within 5 KB of it (the world, object and subdivision renderers stop
+ * at the limit gp+0x68 = buffer end - 0x1000 or - 0x400, set at 0x800130C0 / 0x800130D0; characters do not check). */
+static uint32_t s_frames, s_max_grow, s_over_margin, s_near_limit, s_hold_vbl;
+static void track_frame_use(void) {
+    const uint32_t ptr = psx_mod_read_word(WORK_PTR), size = psx_mod_read_word(WORK_SIZE);
+    if (!size || size > 0x100000u) return;
+    uint32_t buf = 2, use = 0;
+    for (uint32_t i = 0; i < 2; i++) {
+        const uint32_t base = psx_mod_read_word(WORK_BASES + 4u * i);
+        if (base && ptr >= base && ptr < base + size) { buf = i; use = ptr - base; }
+    }
+    if (buf == 2) return;
+    if (buf != s_fill_buf || use < s_fill_max) { /* the game started a new frame: the previous fill is complete */
+        if (s_fill_buf != 2) {
+            if (s_last_use && s_fill_max > s_last_use && s_fill_max - s_last_use > s_max_grow)
+                s_max_grow = s_fill_max - s_last_use;
+            s_last_use = s_fill_max;
+            if (s_last_use > s_peak_use) s_peak_use = s_last_use;
+            s_frames++;
+            if (s_last_use + s_margin > size) s_over_margin++;
+            if (s_last_use + 0x1400u > size) s_near_limit++;
+        }
+        s_fill_buf = buf;
+        s_fill_max = use;
+    } else s_fill_max = use;
+    if (s_last_use + s_margin > size) s_hold = FULL_MODEL_HOLD;
+    else if (s_hold) s_hold--;
+    if (s_hold) s_hold_vbl++;
+}
+/* A loaded savestate starts a new history: the frames before it say nothing about the ones after. */
+static void forget_frame_use(void) { s_fill_buf = 2; s_fill_max = s_last_use = s_hold = 0; }
+static void full_model(struct CPUState* cpu, uint32_t a) { /* sw $v1,0xA8($sp): $v1 = the simpler model */
+    (void)a;
+    const uint32_t room = work_room(), full = psx_mod_read_word(cpu->gpr[29] + 0xA8u);
+    if (room < s_min_room) s_min_room = room;
+    s_far_draws++;
+    if (cpu->gpr[3] != full) s_far_differ++;
+    if (!s_full_models) return;
+    if (room < FULL_MODEL_ROOM || s_hold) { s_low_for_room++; return; }
+    cpu->gpr[3] = full; /* the full model, stored at 0x80019CE4 */
+    s_full_kept++;
+}
+
+static void apply(void) {
+    char v[32];
+    s_full_models = !psx_mod_current_option_value("full_models", v, sizeof v) || strcmp(v, "false") != 0;
+    const char* e = getenv("SF2_FULL_MODELS");
+    if (e && *e) s_full_models = *e != '0';
+}
+
+static void activate(void) {
+    apply();
+    fprintf(stdout, "sf2: distant characters %s\n", s_full_models ? "full model" : "simpler model (original)");
+    fflush(stdout);
+}
+
+static int option_changed(const char* option_id, const char* value) {
+    (void)option_id;
+    (void)value;
+    apply();
+    return 1;
+}
+
+static int command(const char* args, char* reply, int cap) {
+    if (args && !strcmp(args, "reset")) { /* restart the character counters, e.g. after a savestate load */
+        s_full_kept = s_low_for_room = s_peak_use = s_far_draws = s_far_differ = 0;
+        s_frames = s_max_grow = s_over_margin = s_near_limit = s_hold_vbl = 0;
+        s_min_room = 0xFFFFFFFFu;
+    } else if (args && !strncmp(args, "full", 4)) /* "full0" / "full1": distant characters' model, for A/B runs */
+        s_full_models = args[4] == '1';
+    else if (args && !strncmp(args, "margin ", 7)) /* test the fallback: a larger margin trips it sooner */
+        s_margin = (uint32_t)strtoul(args + 7, NULL, 0);
+    /* min_room: least room left in the primitive buffer when a distant character was about to be drawn (-1 = none
+     * since the reset); last_use / peak_use: bytes the last frame / the busiest frame since the reset used; hold:
+     * vblanks the simpler models stay because a frame came within the margin of the end; far_draws / far_differ:
+     * draws that reached the swap / of them, the ones whose simpler model is not the full one; frames, max_grow,
+     * over_margin, near_limit, hold_vbl: the frame statistics above. Measured whether or not full models are on. */
+    return snprintf(reply, (size_t)cap,
+                    "{\"full_models\":%d,\"far_draws\":%u,\"far_differ\":%u,\"full_kept\":%u,\"low_for_room\":%u,"
+                    "\"min_room\":%d,\"room\":%u,\"size\":%u,\"last_use\":%u,\"peak_use\":%u,\"hold\":%u,\"margin\":%u,"
+                    "\"frames\":%u,\"max_grow\":%u,\"over_margin\":%u,\"near_limit\":%u,\"hold_vbl\":%u}",
+                    s_full_models, s_far_draws, s_far_differ, s_full_kept, s_low_for_room,
+                    s_min_room == 0xFFFFFFFFu ? -1 : (int)s_min_room, work_room(), psx_mod_read_word(WORK_SIZE),
+                    s_last_use, s_peak_use, s_hold, s_margin,
+                    s_frames, s_max_grow, s_over_margin, s_near_limit, s_hold_vbl);
+}
+
+#define ID "sf2.distant-characters"
+PSX_MOD_CONSTRUCTOR(sf2_register_distant_characters) {
+    (void)psx_mod_register_command("sf2_dc", command);
+    (void)psx_mod_register_activation_plugin(ID, activate);
+    (void)psx_mod_register_option_changed_plugin(ID, option_changed);
+    (void)psx_mod_register_vblank_plugin(ID, track_frame_use);
+    (void)psx_mod_register_savestate_plugin(ID, forget_frame_use);
+    (void)psx_mod_register_instruction_plugin(ID, FAR_MODEL_STORE, FAR_MODEL_WORD, full_model);
+}
