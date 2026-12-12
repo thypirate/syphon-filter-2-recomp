@@ -1,0 +1,39 @@
+format_version = 5
+id = "sf2.enhancement.camera-collision"
+version = "1.0.0"
+name = "Camera Wall Collision"
+author = "syphon-filter-2-recomp"
+description = "Keeps the follow camera in front of walls instead of passing through them. Switch it off for the original camera. SF2_CAMERA_COLLISION=0 turns it off for a test run."
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "SCUS-94451"
+
+[[feature]]
+id = "camera-collision"
+name = "Camera Wall Collision"
+description = "The camera stays in front of walls instead of passing through them. Off: the original camera."
+group = "Gameplay"
+default_enabled = true
+
+[[option]]
+feature = "camera-collision"
+id = "camera"
+label = "Camera"
+description = "Original follows the game's camera. Steady (experimental) eases in early when a wall is coming and, after a wall pulls the camera in, holds that distance for a second before easing back out, so turning in corridors no longer makes the camera pump in and out. While you keep turning in a narrow corridor it may stay closer than the original camera. SF2_STEADY_CAMERA=1 (or 0) overrides it for a test run."
+group = "Gameplay"
+type = "choice"
+default = "original"
+
+[[option.choice]]
+value = "original"
+label = "Original (default)"
+
+[[option.choice]]
+value = "steady"
+label = "Steady (experimental)"
+
+[[plugin]]
+feature = "camera-collision"
+id = "sf2.camera-collision"
