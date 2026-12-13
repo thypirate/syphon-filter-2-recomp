@@ -48,14 +48,14 @@ You set everything in the game's launcher. The defaults are the recommended setu
 - **Distant characters keep their full model** instead of switching to a simpler one (Mods > Distant
   Characters).
 - **Smarter camera**: it stays in front of walls (Mods > Camera Wall Collision).
+- **Right-stick camera**, optional: look around Gabe with the right stick (Mods > Right Stick Camera).
 - **Fewer visual glitches**: no holes in faces, and walls next to the camera stop vanishing.
 - **Faster mission loads**.
 - **Remap keys and buttons** (Player 1 > Configure).
 - **Performance display**: press F in game for frame rate, frame times, sound buffer and renderer details
   (rebind it on the launcher's Hotkeys page).
 
-Coming next, as in the [Syphon Filter 3 port](https://github.com/thypirate/syphon-filter-3-recomp): a right-stick
-camera and mouse aim.
+Coming next, as in the [Syphon Filter 3 port](https://github.com/thypirate/syphon-filter-3-recomp): mouse aim.
 
 |           |             |
 | --------- | ----------- |
