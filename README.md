@@ -6,7 +6,8 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 > [!WARNING]
 > **Work in progress.** This is an unofficial port and there is no release yet. Every mission loads and plays,
 > and the disc change works, but nobody has played the whole game through on it yet. You need your own copy of
-> the game (both discs) and an SCPH-1001 BIOS dump; neither is included.
+> the game (both discs), which is not included. A BIOS dump of your own console is recommended; without one the
+> free OpenBIOS is used.
 
 
 <p align="center">
@@ -60,15 +61,45 @@ display, widescreen up to 21:9, a right-stick camera and mouse aim.
 | Publisher | 989 Studios |
 | Year      | 2000        |
 
-# How to build
+# How to play
 
-There are no downloads yet. To build it yourself you need:
+You need:
 
-- **Your own copy of Syphon Filter 2** (USA, both discs), dumped as BIN + CUE.
-- **An SCPH-1001 BIOS** dumped from your own console.
-- Windows 10 or later (64-bit). Linux and macOS may work through the framework but are untested for this game.
+- **Your own copy of Syphon Filter 2** (USA, both discs: SCUS-94451 and SCUS-94492), dumped as BIN + CUE. The build
+  checks each dump's checksum and refuses other versions.
+- **Recommended: an SCPH-1001 BIOS** dumped from your own console. Without one, the bundled
+  [OpenBIOS](https://github.com/grumpycoders/pcsx-redux) (a free PS1 BIOS) is used.
+- Windows 10 or later (64-bit) and about 3 GB of free disk space. Linux and macOS kits exist but are untested for
+  this game.
 
-On Windows, in Git Bash, with the retcomm `cmake-clang-v1` toolchain pack:
+There is no release yet. Releases will be **build kits**, not the game: the source plus a launcher that builds the
+game on your computer from your own discs. A kit holds no game code, disc data or Sony BIOS.
+
+1. Extract the kit to a short folder, such as `C:\SF2`.
+2. Put both discs' `.cue` and `.bin` files in one folder, named as in a Redump set
+   (`Syphon Filter 2 (USA) (Disc 1).cue`, `Syphon Filter 2 (USA) (Disc 2).cue`).
+3. Double-click **`SyphonFilter2.exe`**. The first time, it downloads the build tools once (about 200 MB, with
+   their own Python).
+4. Press **Browse** in the Disc 1 row and pick your Disc 1 `.cue`. **Find other discs** fills in Disc 2 from the
+   same folder. A BIOS is optional.
+5. Press **Generate & rebuild**. It checks both discs and builds the game in a few minutes, then starts it.
+6. To play again, double-click `SyphonFilter2.exe`.
+
+Without Disc 2 the setup asks whether to build with Disc 1 only; the game then plays up to the disc change. A Disc 2
+that is not the expected dump stops the build and changes nothing. `Build_From_Disc.cmd` in the kit does the same
+build from a console window (it needs Python, or uses the one the setup installed). `BUILD_FROM_DISC.txt` in the
+kit has the details, and the Linux and macOS steps.
+
+To change discs in the game, open the game menu (F10, Ctrl+L or Select+L3), choose Disc 2, then **Insert disc and
+resume**.
+
+The launcher comes with no cover art. To show your own, put a PNG, JPG or TGA image in
+`build-release\artwork\SCUS-94451\` (Disc 1) and `build-release\artwork\SCUS-94492\` (Disc 2). A file with `front`
+in its name is shown first.
+
+# Build from source
+
+For development. On Windows, in Git Bash, with the retcomm `cmake-clang-v1` toolchain pack:
 
 ```bash
 git submodule update --init --recursive
@@ -87,9 +118,8 @@ build-win/SyphonFilter2_Recompiled.exe
 Put your dumps in `disc/` and `bios/` first (both are gitignored). `generated/`, the game code recompiled from
 your disc, stays on your machine and is never committed.
 
-The launcher comes with no cover art. To show your own, put a PNG, JPG or TGA image in
-`build-win\artwork\SCUS-94451\` (Disc 1) and `build-win\artwork\SCUS-94492\` (Disc 2). A file with `front` in its
-name is shown first.
+Cover art for a source build goes in `build-win\artwork\SCUS-94451\` and `build-win\artwork\SCUS-94492\`.
+Releasing: [docs/RELEASING.md](docs/RELEASING.md); what changed: [CHANGELOG.md](CHANGELOG.md).
 
 # Folder structure
 
@@ -103,13 +133,15 @@ syphon-filter-2-recomp/
 ├── src/                           the features' code (sf2_*.c)
 ├── shaders/                       the colour presets
 ├── assets/                        the app icon and the README screenshot
-├── packaging/                     release recipe and player instructions
+├── packaging/                     release recipe and player instructions; kit/ = the build-from-disc scripts
+├── docs/                          RELEASING.md (how a release is made)
 ├── scripts/                       our tools: packaging, FOG level-pack listing (fog_list.py), savestates of every
 │                                  level for testing (make_level_saves.py)
 ├── tools/                         symbol sync, app icon build (tools/icon, see assets/ICON_SOURCE.md)
 ├── psxrecomp/                     the framework (submodule: thypirate/psxrecomp fork)
 ├── recomp-ui/                     the launcher (submodule: thypirate/recomp-ui fork)
 ├── CLAUDE.md, AGENTS.md           working notes for the AI agents on this project
+├── CHANGELOG.md                   what changed in each release
 └── VERSION                        base version
 ```
 
