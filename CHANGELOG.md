@@ -36,7 +36,12 @@ Syphon Filter 3 port's picture and camera improvements.
   world, thin seams are welded, and a character depth test sorts each character and the gun it holds. Choices:
   Corrected (default), Original (the PS1 shape), Anchored and Smooth (both experimental).
 - **Widescreen 16:9** in 3D gameplay, the default. Menus, briefings and movies stay 4:3 and the HUD stays centred.
-  `SF2_WIDESCREEN=4:3` gives the original picture.
+  `SF2_WIDESCREEN=4:3` gives the original picture. A Widescreen option, "Side bars on 4:3 screens", can fill the
+  black bars beside 4:3 screens with a dimmed copy of the picture's edges instead: Mirror, Stretch edges or Repeat.
+  Only the bars change; the picture is exactly the same. `SF2_SIDE_FILL` sets it for a test run.
+- **Performance display.** The FPS hotkey (F by default) shows a small panel: game, present and display frame rate,
+  frame times, hitches and late frames, the sound buffer, renderer, resolution, VSync and refresh rate. It updates
+  once a second and works with the Render thread on or off. The launcher calls the hotkey "Performance display".
 - **Smooth Motion, 60 fps.** The game still runs at its original 20 fps; two in-between pictures are drawn for each
   game frame (world, characters, objects, shadows and HUD), so the picture moves at 60 fps with no added input
   lag. The Render thread setting, on by default, keeps heavy levels at full speed. `SF2_60FPS=0` turns it off.

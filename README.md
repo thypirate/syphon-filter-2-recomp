@@ -37,7 +37,8 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 You set everything in the game's launcher. The defaults are the recommended setup.
 
 - **High resolution**, windowed or fullscreen.
-- **Widescreen 16:9** in 3D gameplay. Menus, briefings and movies stay 4:3 and the HUD stays centred.
+- **Widescreen 16:9** in 3D gameplay. Menus, briefings and movies stay 4:3 and the HUD stays centred, with black
+  side bars or, optionally, a dimmed copy of the picture's edges (Mods > Widescreen > Side bars on 4:3 screens).
 - **60 fps Smooth Motion**: gameplay looks like 60 fps, while the game runs at its original 20 fps with no extra
   input lag (Mods > Smooth Motion).
 - **Smooth graphics**: no PS1 wobble or warped textures, with gentle texture filtering.
@@ -49,9 +50,11 @@ You set everything in the game's launcher. The defaults are the recommended setu
 - **Fewer visual glitches**: no holes in faces, and walls next to the camera stop vanishing.
 - **Faster mission loads**.
 - **Remap keys and buttons** (Player 1 > Configure).
+- **Performance display**: press F in game for frame rate, frame times, sound buffer and renderer details
+  (rebind it on the launcher's Hotkeys page).
 
-Coming next, as in the [Syphon Filter 3 port](https://github.com/thypirate/syphon-filter-3-recomp): a performance
-display, widescreen up to 21:9, a right-stick camera and mouse aim.
+Coming next, as in the [Syphon Filter 3 port](https://github.com/thypirate/syphon-filter-3-recomp): widescreen up
+to 21:9, a right-stick camera and mouse aim.
 
 |           |             |
 | --------- | ----------- |
