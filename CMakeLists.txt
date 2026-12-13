@@ -30,8 +30,21 @@ endif()
 # if(EXISTS "${PSXRECOMP_ROOT}/lib/recomp-net/CMakeLists.txt")
 #     set(PSX_NETPLAY ON CACHE BOOL "…" FORCE)
 # endif()
-# First-run setup wizard — enable after testing:
-# set(PSX_SETUP_WIZARD ON CACHE BOOL "…" FORCE)
+# Setup launcher (-DSF2_SETUP_HOST=ON): the runtime without any game or BIOS C, plus the first-run setup wizard
+# (codegen_setup.c). The Windows build kit ships it as SyphonFilter2.exe at the kit root: on first start
+# it asks for the player's discs (and an optional SCPH-1001 dump; OpenBIOS otherwise), generates the game C, builds
+# build-release/ with the kit's flavor, and from then on forwards to that exe. It holds none of the game's code.
+option(SF2_SETUP_HOST "Build the setup launcher (no game C; first-run generate + rebuild wizard)" OFF)
+if(SF2_SETUP_HOST)
+    set(PSXRECOMP_FORCE_SETUP_HOST ON CACHE BOOL "Setup host: link no game C" FORCE)
+    set(PSX_SETUP_WIZARD ON CACHE BOOL "Advertise first-run setup wizard + Generate & rebuild in recomp-ui" FORCE)
+endif()
+# Build kit: the Windows kit ships kit-cache/ccache (scripts/build_kit_cache.sh), every framework object (runtime,
+# launcher, shared cores, third-party libraries, OpenBIOS) compiled with the kit's flags, so a player's first build
+# compiles little more than the game C. A checkout has none; -DPSXRECOMP_CCACHE_SEED_DIR= turns it off.
+if(NOT DEFINED PSXRECOMP_CCACHE_SEED_DIR AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/kit-cache/ccache")
+    set(PSXRECOMP_CCACHE_SEED_DIR "kit-cache/ccache" CACHE PATH "ccache directory shipped with the build kit")
+endif()
 include("${PSXRECOMP_ROOT}/runtime/runtime.cmake")
 
 # This project's own mod catalog. The FRAMEWORK stages it -- together with its
@@ -46,18 +59,49 @@ if(NOT IS_DIRECTORY "${PSX_PRELOADED_MODS}")
     set(PSX_PRELOADED_MODS "NONE")
 endif()
 
+# Release version: scripts/version.sh (SemVer from the commit subjects, docs/RELEASING.md) when git can run it,
+# else the VERSION file (source kits without .git). The framework takes it as the VERSION_FILE: a Release build
+# without -DPSX_GAME_VERSION uses it, and a PSX_GAME_VERSION that differs from it (a sticky cache) is warned about.
+set(_SF2_VERSION_FILE "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
+if(WIN32)
+    find_program(SF2_BASH bash PATHS "$ENV{ProgramFiles}/Git/bin" NO_DEFAULT_PATH)
+endif()
+find_program(SF2_BASH bash)
+# Not System32's bash.exe: that is WSL, which has no view of this checkout's git.
+if(SF2_BASH AND NOT SF2_BASH MATCHES "[Ss]ystem32" AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
+    execute_process(COMMAND "${SF2_BASH}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/version.sh"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        OUTPUT_VARIABLE _sf2_version OUTPUT_STRIP_TRAILING_WHITESPACE
+        RESULT_VARIABLE _sf2_version_rc ERROR_QUIET)
+    if(_sf2_version_rc EQUAL 0 AND _sf2_version MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
+        set(_SF2_VERSION_FILE "${CMAKE_CURRENT_BINARY_DIR}/sf2_version.txt")
+        file(WRITE "${_SF2_VERSION_FILE}" "${_sf2_version}\n")
+    endif()
+endif()
+
+set(_SF2_SETUP_ARGS "")
+if(SF2_SETUP_HOST)
+    # SyphonFilter2.exe, never the game's SyphonFilter2_Recompiled name: the release checks refuse that name in a
+    # kit, and the launcher must not be mistaken for the game it builds into build-release/.
+    set(_SF2_SETUP_ARGS EXE_NAME SyphonFilter2
+        ENABLE_SETUP_WIZARD CODEGEN_SETUP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/codegen_setup.c")
+endif()
+
 psxrecomp_add_game_runtime(psx-runtime
+    VERSION_FILE "${_SF2_VERSION_FILE}"
     PRELOADED_MODS_DIR "${PSX_PRELOADED_MODS}"
     # World and character packet assembly reloads projected SXY through LWC2.
     PGXP
     # ENABLE_NETPLAY_IF_PRESENT
     # NETPLAY_LOBBY_URL "ws://netplay.retcomm.net:8765"
-    # ENABLE_SETUP_WIZARD
+    # Setup launcher only: ENABLE_SETUP_WIZARD + CODEGEN_SETUP_SOURCES (set above SF2_SETUP_HOST).
+    ${_SF2_SETUP_ARGS}
     WINDOW_TITLE "SyphonFilter2 Recompiled"
     DEFAULT_GAME_CONFIG_PATH "game.toml"
     MAX_PLAYERS 2
     # No LAUNCHER_BOXART: the launcher ships no cover art and draws its placeholder. Players can add their own in
-    # build-win/artwork/SCUS-94451/ (Disc 1) and build-win/artwork/SCUS-94492/ (Disc 2).
+    # <build dir>/artwork/SCUS-94451/ (Disc 1) and <build dir>/artwork/SCUS-94492/ (Disc 2): build-win/ in a
+    # checkout, build-release/ in a build kit.
     APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/assets/psxrecomp.ico"
     # Committed game C (psxrecomp_cli.py generate; git add generated). Release
     # CI configures with -DPSXRECOMP_REQUIRE_GAME_C=ON so a checkout without
@@ -73,7 +117,6 @@ psxrecomp_add_game_runtime(psx-runtime
                    "${CMAKE_CURRENT_SOURCE_DIR}/src/sf2_fast_loading.c"
                    "${CMAKE_CURRENT_SOURCE_DIR}/src/sf2_camera_collision.c"
                    "${CMAKE_CURRENT_SOURCE_DIR}/src/sf2_distant_characters.c"
-    # CODEGEN_SETUP_SOURCES — add with recomp-ui / wizard later
 )
 
 # Stage runtime configs next to the exe for direct build/ launches. Only copy

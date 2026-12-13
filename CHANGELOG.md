@@ -1,0 +1,60 @@
+# Changelog
+
+This file lists notable changes to the Syphon Filter 2 recompilation, for players and contributors.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
+[Semantic Versioning](https://semver.org) and come from the commit subjects (`scripts/version.sh`, starting at the
+`VERSION` file's `0.1.0` until the first release tag; see `docs/RELEASING.md`). Releases are build kits on the
+GitHub Releases page; there has been none yet.
+
+Settings written as `SF2_...=value` are environment variables for test runs. Players set the same options in the
+launcher.
+
+## [Unreleased]
+
+The first playable version: both discs, the disc change and every campaign level work on Windows, with the
+Syphon Filter 3 port's picture and camera improvements.
+
+### Added
+
+- **Build kits.** Releases are kits that build the game on your computer from your own two discs (USA, SCUS-94451
+  and SCUS-94492). On Windows, double-click `SyphonFilter2.exe`: its setup asks for Disc 1 and Disc 2 (it finds
+  Disc 2 next to Disc 1), installs the build tools and builds the game; `Build_From_Disc.cmd` is the alternative.
+  On Linux and macOS, `build_from_disc.sh`. Both ways check both discs, recompile the game from Disc 1 and record
+  both discs so the game can change discs. No game data,
+  recompiled game code or BIOS is included; the free OpenBIOS is used unless you add your own SCPH-1001 dump.
+- **Launcher** (recomp-ui): pick the disc, the BIOS and every setting before you play. No cover art is included;
+  you can add your own (`artwork/SCUS-94451/` and `artwork/SCUS-94492/` next to the exe).
+- **Smooth rendering** by default, as in the Syphon Filter 3 port. Sub-pixel geometry (PGXP) with
+  perspective-correct textures, so walls and floors stop wobbling and textures stop swimming (MOSCOW's snow too),
+  stable texture filtering, a fine dither and the polish shader on 3D only. Colour presets (Polish, Vivid,
+  Cinematic, Crisp, Polish on every pixel), an enhanced movie filter for cutscenes and the title background, and
+  button remapping in the launcher for keyboard and controller.
+- **Depth buffer** for Smooth rendering, on by default: the scene is sorted by real depth. The sky and backdrop keep
+  the original draw order, so they never cover the level. `PSX_PGXP_DEPTH=0` turns it off.
+- **Character geometry.** Faces, heads and hands stay joined: characters get the same sub-pixel geometry as the
+  world, thin seams are welded, and a character depth test sorts each character and the gun it holds. Choices:
+  Corrected (default), Original (the PS1 shape), Anchored and Smooth (both experimental).
+- **Widescreen 16:9** in 3D gameplay, the default. Menus, briefings and movies stay 4:3 and the HUD stays centred.
+  `SF2_WIDESCREEN=4:3` gives the original picture.
+- **Smooth Motion, 60 fps.** The game still runs at its original 20 fps; two in-between pictures are drawn for each
+  game frame (world, characters, objects, shadows and HUD), so the picture moves at 60 fps with no added input
+  lag. The Render thread setting, on by default, keeps heavy levels at full speed. `SF2_60FPS=0` turns it off.
+- **Near wall drawing.** Walls and floors next to the camera are drawn whole with precise depth instead of being
+  dropped or split: no more streaking walls in AIRBASE, kinked wall tiles in GULAG or the black wedge at the right
+  edge in LABS1. `SF2_NEAR_CLIP=0` turns it off.
+- **Camera wall collision.** The follow camera stays in front of walls instead of passing through them, and keeps
+  a small distance from Gabe's head. An optional Steady camera (experimental) eases in before a wall.
+  `SF2_CAMERA_COLLISION=0` gives the original camera.
+- **Distant characters keep their full model**, so enemies no longer change shape and shading as they come
+  closer. The level's scenery keeps the original draw distance. `SF2_FULL_MODELS=0` turns it off.
+- **Fast mission loads.** Level loads run faster than real time while the game is silent; every frame and disc
+  read still happens, so only the wait gets shorter. `SF2_FAST_LOADING=0` turns it off.
+- Contributors: an ahead-of-time profile for Disc 1's code overlays (menus, title, every Disc 1 level), so they
+  run as compiled code from the first frame; Disc 2's are compiled while you play. Tools that list the levels'
+  FOG packs and DLF members, savestates of every level for testing, and the release tooling (`docs/RELEASING.md`).
+
+### Fixed
+
+- **The analog stick moves Gabe.** The pad is locked in analog mode, as the game never switches it over: full tilt
+  runs, half tilt walks. A 20% deadzone stops a worn stick from walking on its own.

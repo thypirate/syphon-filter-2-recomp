@@ -1,0 +1,20 @@
+# Syphon Filter 2 (USA) Disc 2, SCUS-94492: the digests a player's dump must match.
+#
+# game.toml [prepare_disc] names Disc 1, the disc `generate` recompiles (both discs carry the same boot EXE).
+# Disc 2 is only played, never recompiled, so its digests live here, in the same [prepare_disc] shape:
+# scripts/kit_discs.py checks a Disc 2 dump with
+#   python psxrecomp/psxrecomp_cli.py verify-disc --config packaging/kit/disc2.toml --project-root . --disc <cue>
+# before it adds the disc to game.toml's [game] discs roster (the runtime's disc-swap list).
+# Digests are for data Track 01 (the only track), Redump "Syphon Filter 2 (USA) (Disc 2)".
+
+[game]
+id = "SCUS-94492"
+
+[prepare_disc]
+known_sizes = [737784768]
+known_md5 = [
+  "e65e166ecfe76f63329addd9720737b6",
+]
+known_sha1 = [
+  "ebd4c83bf55e64f1241d8fbb4743bdd6820d5d5e",
+]

@@ -8,6 +8,10 @@
 /.happypath/
 
 # generated/ is NOT committed in this repo (see "Project policy" at the end).
+# Windows build kit's compiler cache (scripts/build_kit_cache.sh); a player's build also writes there.
+/kit-cache/
+# The setup launcher's Disc 2 check log (codegen_setup.c)
+/setup_discs.log
 # psxrecomp_cli.py work areas (overlay toolchain download, static overlay
 # shard evidence -- the latter holds bytes read from the disc).
 /.cache/

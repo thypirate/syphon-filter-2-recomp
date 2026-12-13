@@ -1,0 +1,80 @@
+Syphon Filter 2 Recompiled - Windows x64 (needs Windows 10 or later)
+
+1. Double-click SyphonFilter2_Recompiled.exe (or, in the build kit's folder,
+   SyphonFilter2.exe, which starts it). The launcher opens.
+2. If it asks for the disc (a Build_From_Disc.cmd build does, the first time),
+   choose your Disc 1 CUE (keep its BIN next to it). Under the BIOS row,
+   choose your SCPH1001.BIN if you have one (the bundled OpenBIOS is the
+   fallback).
+3. Press Play. Your choices are saved; next time just press Play.
+
+Disc 2: Syphon Filter 2 comes on two discs. The build kit records both in
+game.toml (the [game] discs list) when you build with both. After the last
+Disc 1 mission the game asks for Disc 2: open the runtime menu (F10 or Ctrl+L),
+choose Disc 2 and then "Insert disc and resume". If you built with
+Disc 1 only, run Build_From_Disc.cmd with both discs (BUILD_FROM_DISC.txt).
+
+The defaults are the recommended setup: "Smooth" rendering, 16:9, Smooth
+Motion at 60 fps, in a window, camera wall collision on. Change anything in
+the launcher before you press Play; settings apply on the next launch.
+
+Settings (in the launcher)
+
+  Settings > Display
+    Fullscreen          borderless fullscreen usually has less input lag
+    VSync               off by default (the game paces itself at 60 Hz)
+    Internal resolution pick the highest that still runs smoothly
+    Texture filtering, Dithering, Post-effect chain (.pfx), Movie filtering
+    Picture preset      "Faithful" = the original PS1 look in one click
+    Render thread       on by default: draws on its own thread for a
+                        steadier 60 fps on heavy levels
+
+  Settings > PGXP
+    PGXP vertex correction        on = Smooth (no wobble), off = PS1 geometry
+    Perspective-correct textures  on = no swimming textures on big walls
+    PGXP tuning > PGXP depth buffer   on by default for Smooth
+
+  Mods
+    Widescreen > Aspect ratio     16:9 (default) or 4:3 (original). 16:9
+                                  widens 3D gameplay; menus, briefings and
+                                  movies stay 4:3 and the HUD stays centred.
+    Camera Wall Collision         on: the follow camera stays in front of
+                                  walls. Off: the game's original camera.
+                                  Camera: Original (default) or Steady
+                                  (experimental).
+    Character Geometry > Characters
+                                  Corrected (default), Original (PS1 shape),
+                                  Anchored or Smooth (both experimental).
+                                  Weld seams and Character depth test are on.
+    Distant Characters            on: far characters keep their full model
+    Near Wall Drawing             walls and floors next to the camera stay
+                                  drawn
+    Fast Mission Loads            shorter level loads; the game sees the
+                                  same load
+    Smooth Motion > Frame rate    Smooth 60 fps (default) or Original 20 fps.
+                                  The game still runs at 20 fps (no added
+                                  input lag); two in-between frames are drawn
+                                  for each game frame.
+    Smooth Motion > Screen fades  Auto (default), Smooth 60 fps or Original.
+
+What "Smooth" is: same models and textures as the PS1, steadier picture:
+sub-pixel geometry (PGXP), perspective-correct textures, gently filtered
+textures, a fine dither and the polish shader (shaders\polish.pfx) on 3D only
+(HUD, text and movies untouched). Other looks: shaders\vivid.pfx,
+cinematic.pfx, crisp.pfx and polish_all.pfx in the Post-effect chain.
+  Classic (original PS1 rendering, upscaled): press "Faithful".
+  To go back to the defaults, delete settings.toml and mods\state.toml next
+    to the exe.
+
+Controller: the pad is a DualShock locked in analog mode; the left stick moves
+Gabe with a 20% deadzone. To remap controls, choose Keyboard or your gamepad
+under Player 1 > Input, then open Configure.
+
+Cover art: none is included. To show your own in the launcher, put a PNG, JPG
+or TGA image in artwork\SCUS-94451\ (Disc 1) and artwork\SCUS-94492\ (Disc 2)
+next to the exe. A file with "front" in its name is shown first.
+
+Updating: memory card saves always carry over to a new build. Save states only
+load in the exact build that made them, so save to the memory card at a
+checkpoint before you update. Copy settings.toml and the mods folder's
+state.toml to keep your settings.
