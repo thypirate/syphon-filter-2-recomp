@@ -53,6 +53,12 @@ Syphon Filter 3 port's picture and camera improvements.
 - **Camera wall collision.** The follow camera stays in front of walls instead of passing through them, and keeps
   a small distance from Gabe's head. An optional Steady camera (experimental) eases in before a wall.
   `SF2_CAMERA_COLLISION=0` gives the original camera.
+- **Optional right-stick camera.** In Smooth, enable it under Mods > Right Stick Camera to look around Gabe with
+  the right stick. Release the stick to return to the follow view. Aiming (L1, R1), pausing, cutscenes and other
+  scripted cameras hand the view straight back to the game's camera, and camera wall collision keeps the orbiting
+  camera in front of walls. The same panel has sensitivity, deadzone and vertical inversion settings. It is off by
+  default, because the original game uses the right stick to move Gabe; it stays off in two-player split screen.
+  `SF2_RIGHT_STICK_CAMERA=1` (or `0`) sets it for a test run.
 - **Distant characters keep their full model**, so enemies no longer change shape and shading as they come
   closer. The level's scenery keeps the original draw distance. `SF2_FULL_MODELS=0` turns it off.
 - **Fast mission loads.** Level loads run faster than real time while the game is silent; every frame and disc

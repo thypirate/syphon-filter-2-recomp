@@ -70,9 +70,11 @@
 #include "pgxp.h"
 #include "presentation_gpu.h"
 
-/* SF3 cuts the in-betweens when its right-stick camera hands the view back to the stock camera. SF2 has no such
- * module: no handoff, never a cut from it. */
-static uint32_t camera_handoff(void) { return 0; }
+/* The right-stick camera's handoff generation (src/sf2_right_stick_camera.c): it moves each time the orbit hands the
+ * view back to the stock camera at once (aim, pause, a scripted camera). A change between the paired scenes is a
+ * camera cut. With the option off it never moves. */
+extern uint32_t sf2_right_stick_camera_handoff(void);
+static uint32_t camera_handoff(void) { return sf2_right_stick_camera_handoff(); }
 
 /* Decided at activation: the launcher's Frame rate option, or SF2_60FPS=1 / 0 for a test run. */
 static int s_on;

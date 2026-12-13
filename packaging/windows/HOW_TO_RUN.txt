@@ -46,6 +46,11 @@ Settings (in the launcher)
                                   Corrected (default), Original (PS1 shape),
                                   Anchored or Smooth (both experimental).
                                   Weld seams and Character depth test are on.
+    Right Stick Camera            Original controls by default. Choose Orbit
+                                  in Smooth to look around Gabe. Release the
+                                  stick to return to the follow view.
+                                  Keyboard uses the rs_* bindings in
+                                  keybinds.ini.
     Distant Characters            on: far characters keep their full model
     Near Wall Drawing             walls and floors next to the camera stay
                                   drawn
