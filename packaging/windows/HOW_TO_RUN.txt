@@ -51,6 +51,11 @@ Settings (in the launcher)
                                   stick to return to the follow view.
                                   Keyboard uses the rs_* bindings in
                                   keybinds.ini.
+    Mouse Aim                     Off by default. On: the mouse turns the
+                                  aim while you hold L1. Click in the
+                                  window to capture the mouse, Escape
+                                  releases it. Sensitivity, Invert mouse Y
+                                  and walking turn are in the same panel.
     Distant Characters            on: far characters keep their full model
     Near Wall Drawing             walls and floors next to the camera stay
                                   drawn

@@ -118,6 +118,7 @@ psxrecomp_add_game_runtime(psx-runtime
                    "${CMAKE_CURRENT_SOURCE_DIR}/src/sf2_camera_collision.c"
                    "${CMAKE_CURRENT_SOURCE_DIR}/src/sf2_distant_characters.c"
                    "${CMAKE_CURRENT_SOURCE_DIR}/src/sf2_right_stick_camera.c"
+                   "${CMAKE_CURRENT_SOURCE_DIR}/src/sf2_mouse_aim.c"
 )
 
 # Stage runtime configs next to the exe for direct build/ launches. Only copy
