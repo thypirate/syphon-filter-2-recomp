@@ -5,8 +5,9 @@
  * fails loudly instead of patching the wrong code. Evidence: analysis/research/render/report.md (local).
  *
  * Widescreen is mod-owned in PSXRecomp: the package's "aspect" option (launcher: Mods > Widescreen > Aspect ratio,
- * "4_3" or "16_9") selects the display aspect at activation; SF2_WIDESCREEN ("16:9", "4:3") overrides it for a test
- * run. Wider values are capped at 16:9; 4:3 keeps the original view, and every hook adds a margin of 0 there.
+ * "4_3", "16_9" or "fit") selects the display aspect at activation. Fit to window starts at 16:9 and follows the
+ * window from 4:3 up to 21:9. SF2_WIDESCREEN ("16:9", "21:9", "4:3", or "fit") overrides the option for a test run;
+ * any aspect is capped at 21:9. 4:3 keeps the original view, and every hook adds a margin of 0 there.
  * The rest is configuration in game.toml: [widescreen] gte_game_mode classifies 3D gameplay frames (menus,
  * briefings and FMV stay 4:3) and [widescreen.cull] slti_sites widens the character renderers' small-triangle keep
  * tests (slti at,t6,0xc3 at 0x8001B198 and 0x8001B944).
@@ -16,7 +17,6 @@
 #include <string.h>
 #include "mod_plugins.h"
 #include "cpu_state.h"
-#include "gpu.h"
 
 /* World renderer (0x8001DA48), per call: the per-vertex off-screen bound is computed from GTE H (X = H*192/38 or
  * H*a1/38, capped at 0x3FF; Y = H*120/38) and stored as one word, X in the low half, to scratchpad 0x1F8003A0 by
@@ -29,7 +29,7 @@
 static void sf2_widen_vertex_bound(struct CPUState* cpu, uint32_t address) {
     (void)address;
     uint32_t t2 = cpu->gpr[10];
-    uint32_t x = (t2 & 0xFFFFu) + (uint32_t)psx_ws_x_margin();
+    uint32_t x = (t2 & 0xFFFFu) + (uint32_t)psx_mod_widescreen_x_margin();
     if (x > 0x3FFu) x = 0x3FFu;
     cpu->gpr[10] = (t2 & 0xFFFF0000u) | x;
     psx_mod_counter_add("sf2.widescreen.vertex_bound", 1);
@@ -42,7 +42,7 @@ static void sf2_widen_vertex_bound(struct CPUState* cpu, uint32_t address) {
 #define SF2_CELL_BOUND_PC   0x8001DC24u
 #define SF2_CELL_BOUND_WORD 0x3C028012u   /* lui $v0, 0x8012 */
 static void sf2_widen_a1(struct CPUState* cpu, uint32_t address) {
-    cpu->gpr[5] += (uint32_t)psx_ws_x_margin();
+    cpu->gpr[5] += (uint32_t)psx_mod_widescreen_x_margin();
     psx_mod_counter_add(address == SF2_CELL_BOUND_PC ? "sf2.widescreen.cell_bound" : "sf2.widescreen.origin_test", 1);
 }
 
@@ -65,12 +65,12 @@ static const uint32_t sf2_origin_test_pcs[] = { 0x8001AAB4u, 0x800188C0u, 0x8009
 #define SF2_SIZE_LEFT_WORD  0x05C00007u   /* bltz $t6, +7 */
 static void sf2_widen_size_right(struct CPUState* cpu, uint32_t address) {
     (void)address;
-    cpu->gpr[14] -= (uint32_t)psx_ws_x_margin();
+    cpu->gpr[14] -= (uint32_t)psx_mod_widescreen_x_margin();
     psx_mod_counter_add("sf2.widescreen.size_right", 1);
 }
 static void sf2_widen_size_left(struct CPUState* cpu, uint32_t address) {
     (void)address;
-    cpu->gpr[14] += (uint32_t)psx_ws_x_margin();
+    cpu->gpr[14] += (uint32_t)psx_mod_widescreen_x_margin();
     psx_mod_counter_add("sf2.widescreen.size_left", 1);
 }
 
@@ -95,20 +95,32 @@ static void sf2_side_fill_activate(void) {
 static void sf2_widescreen_activate(void) {
     const char* aspect = getenv("SF2_WIDESCREEN");
     unsigned num = 0, den = 0;
-    if (aspect && *aspect) {
+    int adaptive = 0;
+    if (aspect && strcmp(aspect, "fit") == 0) {
+        adaptive = 1;
+        num = 16u;
+        den = 9u;
+    } else if (aspect && *aspect) {
         if (sscanf(aspect, "%u:%u", &num, &den) != 2) return;
     } else {
         char choice[16];
-        if (!psx_mod_current_option_value("aspect", choice, sizeof choice) ||
-            sscanf(choice, "%u_%u", &num, &den) != 2)
+        if (!psx_mod_current_option_value("aspect", choice, sizeof choice)) return;
+        adaptive = strcmp(choice, "fit") == 0;
+        if (adaptive) {
+            num = 16u;
+            den = 9u;
+        } else if (sscanf(choice, "%u_%u", &num, &den) != 2) {
             return;
+        }
     }
     if (!num || !den) return;
-    if (num * 3u == den * 4u) return;   /* 4:3 is the original view */
-    /* The engine chooses which rooms to draw for a 4:3 view; SF3 showed holes beyond 16:9 (stairwell at 21:9), so
-     * any wider request is capped at 16:9. */
-    if (num * 9u > den * 16u) { num = 16u; den = 9u; }
+    if ((uint64_t)num * 3u == (uint64_t)den * 4u) return;   /* 4:3 is the original view */
+    /* Capped at 21:9, as in SF3 (9c322ce649): the bounds below follow the live margin, so the sides of a 21:9 view
+     * are drawn like the 16:9 ones; wider was not checked. */
+    if ((uint64_t)num * 9u > (uint64_t)den * 21u) { num = 21u; den = 9u; }
     if (!psx_mod_set_fixed_display_aspect(num, den)) return;
+    /* Fit to window: starts at 16:9, follows the window from 4:3 up to 21:9. */
+    if (adaptive) (void)psx_mod_set_adaptive_display_aspect(21u, 9u);
     /* In-engine cutscenes draw their letterbox as opaque black quads spanning the 4:3 width at the centred draw
      * offset (192,120); widen them over the revealed margins. */
     psx_mod_set_widescreen_band_extension(1);

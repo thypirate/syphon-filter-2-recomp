@@ -35,7 +35,9 @@ Syphon Filter 3 port's picture and camera improvements.
 - **Character geometry.** Faces, heads and hands stay joined: characters get the same sub-pixel geometry as the
   world, thin seams are welded, and a character depth test sorts each character and the gun it holds. Choices:
   Corrected (default), Original (the PS1 shape), Anchored and Smooth (both experimental).
-- **Widescreen 16:9** in 3D gameplay, the default. Menus, briefings and movies stay 4:3 and the HUD stays centred.
+- **Widescreen up to 21:9** in 3D gameplay; 16:9 is the default. "Fit to window (up to 21:9)" follows the window's
+  shape: an ultrawide window gets a 21:9 view, a wider one gets thin side bars. Menus, briefings and movies stay
+  4:3 and the HUD stays centred. `SF2_WIDESCREEN=21:9` (or `16:9`, `fit`) sets it for a test run;
   `SF2_WIDESCREEN=4:3` gives the original picture. A Widescreen option, "Side bars on 4:3 screens", can fill the
   black bars beside 4:3 screens with a dimmed copy of the picture's edges instead: Mirror, Stretch edges or Repeat.
   Only the bars change; the picture is exactly the same. `SF2_SIDE_FILL` sets it for a test run.
@@ -63,3 +65,6 @@ Syphon Filter 3 port's picture and camera improvements.
 
 - **The analog stick moves Gabe.** The pad is locked in analog mode, as the game never switches it over: full tilt
   runs, half tilt walks. A 20% deadzone stops a worn stick from walking on its own.
+- **Two-player split screen in widescreen.** Player 2's view now reaches the right edge of the screen; before, the
+  wide part beside it showed Player 1's view, cut off near the edge. With Smooth Motion, the in-between pictures
+  now draw Player 2's view too, so it no longer flickers to black (4:3) or to Player 1's view (widescreen).
