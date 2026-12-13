@@ -4,9 +4,9 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 [thypirate/psxrecomp](https://github.com/thypirate/psxrecomp) for this game's fixes.
 
 > [!WARNING]
-> **Early work in progress.** This is an unofficial port and there is no release yet. The game boots, plays its
-> intro and reaches the first mission; nothing beyond that has been tested. You need your own copy of the game
-> (both discs) and an SCPH-1001 BIOS dump; neither is included.
+> **Work in progress.** This is an unofficial port and there is no release yet. Every mission loads and plays,
+> and the disc change works, but nobody has played the whole game through on it yet. You need your own copy of
+> the game (both discs) and an SCPH-1001 BIOS dump; neither is included.
 
 
 <p align="center">
@@ -16,25 +16,41 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 
 # Status
 
+- **Every mission loads and plays**: all 21 campaign levels, on both discs, start from the briefing and run in
+  gameplay. A full play-through by a player is still to come.
+- **Disc change**: after the last Disc 1 mission the game saves, asks for Disc 2, and goes on to the first Disc 2
+  mission once you switch discs in the game menu (F10, Ctrl+L or Select+L3: choose Disc 2, then "Insert disc and
+  resume").
+- **Two-player arenas**: all 20 arenas start and play in split screen.
+- **Ending**: the last mission's ending movie, with the credits, plays in full.
 - **Boots** both ways the framework offers (its fast high-level BIOS path and a full boot through a real SCPH-1001
-  BIOS), plays the legal screens and the intro movie, and reaches the title screen.
-- **New Game** reaches the first mission (Colorado): the level-intro movie, the briefing, the cutscene and
-  gameplay with the HUD and the pause menu.
-- **Not tested yet**: the rest of Disc 1, the disc change, Disc 2 and the two-player arenas.
-- The game is the same engine as Syphon Filter 3. The research for this port (game states, level packs, overlays,
-  renderer and camera) is done; the code-loading work and the features below come next.
+  BIOS), and plays the legal screens, the intro movie, the briefings and the cutscene movies.
+- **Native code**: the boot executable is recompiled in full, and the overlays and each level's object code are
+  compiled to native code too. The first time you enter a level its object code is compiled in the background;
+  after that almost nothing is left to the interpreter.
+- **Controller**: DualShock analog stick (on by default), for one or two players. Memory card saves and save states
+  work.
 
-# Planned features
+# Features
 
-The [Syphon Filter 3 port](https://github.com/thypirate/syphon-filter-3-recomp) already has these. They are planned
-here, not done:
+You set everything in the game's launcher. The defaults are the recommended setup.
 
-- **Native PC build** from your own disc and BIOS dump, with the recomp-ui launcher.
-- **High resolution**, in a window or fullscreen.
-- **Smooth rendering**: sub-pixel geometry (PGXP), perspective-correct textures, gentle texture filtering.
-- **Widescreen 16:9** in 3D gameplay, with menus, briefings and movies kept 4:3.
-- **Smooth Motion, 60 fps**: in-between frames for the game's 20 fps, at the original game speed.
-- **Draw distance**, **camera wall collision**, **near wall drawing** and **fast loading**.
+- **High resolution**, windowed or fullscreen.
+- **Widescreen 16:9** in 3D gameplay. Menus, briefings and movies stay 4:3 and the HUD stays centred.
+- **60 fps Smooth Motion**: gameplay looks like 60 fps, while the game runs at its original 20 fps with no extra
+  input lag (Mods > Smooth Motion).
+- **Smooth graphics**: no PS1 wobble or warped textures, with gentle texture filtering.
+- **Colour presets**: Polish (default), Vivid, Cinematic, Crisp or Off.
+- **Cleaner movies**: less blocky cutscenes, without adding detail that wasn't there.
+- **Distant characters keep their full model** instead of switching to a simpler one (Mods > Distant
+  Characters).
+- **Smarter camera**: it stays in front of walls (Mods > Camera Wall Collision).
+- **Fewer visual glitches**: no holes in faces, and walls next to the camera stop vanishing.
+- **Faster mission loads**.
+- **Remap keys and buttons** (Player 1 > Configure).
+
+Coming next, as in the [Syphon Filter 3 port](https://github.com/thypirate/syphon-filter-3-recomp): a performance
+display, widescreen up to 21:9, a right-stick camera and mouse aim.
 
 |           |             |
 | --------- | ----------- |
@@ -83,10 +99,13 @@ syphon-filter-2-recomp/
 ├── symbols.toml, psx_symbols.h    names of identified game routines and addresses
 ├── seeds/, codegen_setup.*        recompiler inputs (function entry points)
 ├── catalog_identity.json, disc_probe.json, .recomp.json   disc identity from the scaffold's probe
-├── mods/preloaded/                option packages (one per feature, as features arrive)
+├── mods/preloaded/                option packages, one per feature (Mods page in the launcher)
+├── src/                           the features' code (sf2_*.c)
+├── shaders/                       the colour presets
 ├── assets/                        the app icon and the README screenshot
 ├── packaging/                     release recipe and player instructions
-├── scripts/                       our tools: packaging, FOG level-pack listing (fog_list.py)
+├── scripts/                       our tools: packaging, FOG level-pack listing (fog_list.py), savestates of every
+│                                  level for testing (make_level_saves.py)
 ├── tools/                         symbol sync, app icon build (tools/icon, see assets/ICON_SOURCE.md)
 ├── psxrecomp/                     the framework (submodule: thypirate/psxrecomp fork)
 ├── recomp-ui/                     the launcher (submodule: thypirate/recomp-ui fork)
