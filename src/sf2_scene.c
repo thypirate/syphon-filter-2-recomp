@@ -747,8 +747,15 @@ static Rec* rec_begin(void) {
     return r;
 }
 
+/* A packet's frame buffer: its draw area's top-left corner. The two-player split screen draws the right player's view
+ * with the draw area's right half of the frame (192..383 of a 384-wide frame at x 0; the left view 0..191): it
+ * belongs to the frame at x 0 and its clip says which half. Keyed on its own corner, it was a second "buffer" that
+ * seal() dropped, so the in-betweens drew no right view (4:3: its 3D was missing in two of three pictures; 16:9: the
+ * left view showed through it). */
+int gpu_ws_display_width(void); /* gpu.c: the game's display width */
 static void area_of(int16_t* ax, int16_t* ay) {
-    *ax = (int16_t)(s_e3 & 0x3FF);
+    const int left = (int)(s_e3 & 0x3FF), right = (int)(s_e4 & 0x3FF);
+    *ax = (int16_t)(left > 0 && right + 1 == 2 * left && 2 * left == gpu_ws_display_width() ? 0 : left);
     *ay = (int16_t)((s_e3 >> 10) & 0x1FF);
 }
 static void clip_of(Tri* t) {
@@ -2818,6 +2825,23 @@ static int triset_has(uint64_t k) { return triset_find(k) != UINT32_MAX; }
 static struct { uint32_t old, anchor; } s_late[LATE_CAP];
 static uint32_t s_nlate, s_late_at;
 static uint8_t s_late_mark[MAX_TRIS];
+/* Native-wide: a packet's clip widens to the wide surface's sides, except the inner edge of a split-screen half (its
+ * draw area exactly the left or right half of the frame: the two-player arenas), which the native frames keep too
+ * (psxrecomp gpu_gl_renderer.c wide_split_cols). Without it the left player's view spilled over the right margin and
+ * the right player's view stopped at the 4:3 edge. ox: output column of display column 0; [cx0, cx1]: the wide
+ * output columns. */
+static void wide_clip_x(const PsxPresentationMaterial* m, int ox, int cx0, int cx1, int* c0, int* c2) {
+    const int native_w = cx1 + 1 - cx0 - 2 * (ox - cx0);
+    *c0 = cx0;
+    *c2 = cx1;
+    if (native_w < 2 || (native_w & 1)) return;
+    const int half = native_w / 2;
+    if (m->clip[0] == 0 && m->clip[2] == half - 1)
+        *c2 = ox + half - 1;
+    else if (m->clip[0] == half && m->clip[2] == native_w - 1)
+        *c0 = ox + half;
+}
+
 /* only < 0: every older-only triangle but the late ones; else that one late triangle. */
 static uint32_t underlay(const Rec* old, const Rec* nw, double alpha, int ox, int y, int cx0, int cx1, int h,
                          int wide_w, uint32_t n, int only) {
@@ -2908,10 +2932,8 @@ static uint32_t underlay(const Rec* old, const Rec* nw, double alpha, int ox, in
         if (behind && !(clip && t->near_z > 0)) continue;
         PsxPresentationMaterial m = t->m;
         int c0 = m.clip[0] + ox, c1 = m.clip[1] + y, c2 = m.clip[2] + ox, c3 = m.clip[3] + y;
-        if (wide_w > 0 && t->band != 3) {
-            c0 = cx0;
-            c2 = cx1;
-        }
+        if (wide_w > 0 && t->band != 3)
+            wide_clip_x(&m, ox, cx0, cx1, &c0, &c2);
         if (c0 < cx0) c0 = cx0;
         if (c1 < y) c1 = y;
         if (c2 > cx1) c2 = cx1;
@@ -3283,10 +3305,8 @@ static uint32_t gone_emit(const Rec* old, const Rec* nw, uint32_t j, double alph
     if (s0 * sa <= 0.0f) { s_gn.turned++; return n; } /* faces away here too */
     PsxPresentationMaterial m = t->m;
     int c0 = m.clip[0] + ox, c1 = m.clip[1] + y, c2 = m.clip[2] + ox, c3 = m.clip[3] + y;
-    if (wide_w > 0 && t->band != 3) {
-        c0 = cx0;
-        c2 = cx1;
-    }
+    if (wide_w > 0 && t->band != 3)
+        wide_clip_x(&m, ox, cx0, cx1, &c0, &c2);
     if (c0 < cx0) c0 = cx0;
     if (c1 < y) c1 = y;
     if (c2 > cx1) c2 = cx1;
@@ -3469,10 +3489,8 @@ static uint32_t sprite_die_emit(const Rec* old, const Rec* nw, uint32_t j, doubl
         if (t->p[k].z < 1.0f) return n;
     PsxPresentationMaterial m = t->m;
     int c0 = m.clip[0] + ox, c1 = m.clip[1] + y, c2 = m.clip[2] + ox, c3 = m.clip[3] + y;
-    if (wide_w > 0) {
-        c0 = cx0;
-        c2 = cx1;
-    }
+    if (wide_w > 0)
+        wide_clip_x(&m, ox, cx0, cx1, &c0, &c2);
     if (c0 < cx0) c0 = cx0;
     if (c1 < y) c1 = y;
     if (c2 > cx1) c2 = cx1;
@@ -3761,12 +3779,11 @@ static int render_pair(const Rec* old, const Rec* nw, double frame_alpha, int x,
         PsxPresentationMaterial m = t->m;
         const int band = wide_w > 0 && t->band ? widened(t, w, h) : 0; /* the sides it widens to */
         /* Draw area relative -> the display region, clipped to it. Native-wide draws past the draw area's x range
-         * into the revealed margins (the wide mirror's scissor is the whole wide width); fills keep their rect. */
+         * into the revealed margins (the wide mirror's scissor is the whole wide width, except a split-screen half's
+         * inner edge: wide_clip_x); fills keep their rect. */
         int c0 = m.clip[0] + ox, c1 = m.clip[1] + y, c2 = m.clip[2] + ox, c3 = m.clip[3] + y;
-        if (wide_w > 0 && (t->band != 3 || band)) {
-            c0 = cx0;
-            c2 = cx1;
-        }
+        if (wide_w > 0 && (t->band != 3 || band))
+            wide_clip_x(&m, ox, cx0, cx1, &c0, &c2);
         if (c0 < cx0) c0 = cx0;
         if (c1 < y) c1 = y;
         if (c2 > cx1) c2 = cx1;

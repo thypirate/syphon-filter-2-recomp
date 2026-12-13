@@ -3,7 +3,7 @@ id = "sf2.enhancement.widescreen"
 version = "1.0.0"
 name = "Widescreen"
 author = "syphon-filter-2-recomp"
-description = "Wider 16:9 view in 3D gameplay. Menus, briefings and movies stay 4:3 and the HUD stays centred. The Aspect ratio option picks the view; 4:3 keeps the original. SF2_WIDESCREEN=16:9 or 4:3 overrides it for a test run; SF2_SIDE_FILL=black, mirror, stretch or repeat overrides the side bars."
+description = "Wider 3D gameplay up to 21:9. Menus, briefings and movies stay 4:3 and the HUD stays centred. SF2_WIDESCREEN=16:9, 21:9, 4:3 or fit overrides the option for a test run; SF2_SIDE_FILL=black, mirror, stretch or repeat overrides the side bars."
 resolver = "declarative"
 save_compatibility = "shared"
 
@@ -17,13 +17,12 @@ description = "Shows more of the world at the sides in 3D gameplay. Menus, brief
 group = "Video"
 default_enabled = true
 
-# Values are W_H. Wider than 16:9 is not offered: the engine's room visibility leaves black holes beyond the 16:9 edges in SF3
-# (Tokyo stairwell at 21:9; same engine), so the plugin caps any wider request at 16:9.
+# Values are W_H, or "fit": start at 16:9 and follow the window from 4:3 up to 21:9. The plugin caps any request at 21:9.
 [[option]]
 feature = "widescreen"
 id = "aspect"
 label = "Aspect ratio"
-description = "16:9 widens the 3D view; 4:3 is the original game."
+description = "Choose 4:3 or 16:9, or fit the window up to 21:9."
 group = "Video"
 type = "choice"
 default = "16_9"
@@ -35,6 +34,10 @@ label = "4:3 (original)"
 [[option.choice]]
 value = "16_9"
 label = "16:9 (default)"
+
+[[option.choice]]
+value = "fit"
+label = "Fit to window (up to 21:9)"
 
 [[option]]
 feature = "widescreen"
