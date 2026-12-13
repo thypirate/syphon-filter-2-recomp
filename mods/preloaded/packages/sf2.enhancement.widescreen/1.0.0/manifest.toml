@@ -3,7 +3,7 @@ id = "sf2.enhancement.widescreen"
 version = "1.0.0"
 name = "Widescreen"
 author = "syphon-filter-2-recomp"
-description = "Wider 16:9 view in 3D gameplay. Menus, briefings and movies stay 4:3 and the HUD stays centred. The Aspect ratio option picks the view; 4:3 keeps the original. SF2_WIDESCREEN=16:9 or 4:3 overrides it for a test run."
+description = "Wider 16:9 view in 3D gameplay. Menus, briefings and movies stay 4:3 and the HUD stays centred. The Aspect ratio option picks the view; 4:3 keeps the original. SF2_WIDESCREEN=16:9 or 4:3 overrides it for a test run; SF2_SIDE_FILL=black, mirror, stretch or repeat overrides the side bars."
 resolver = "declarative"
 save_compatibility = "shared"
 
@@ -35,6 +35,31 @@ label = "4:3 (original)"
 [[option.choice]]
 value = "16_9"
 label = "16:9 (default)"
+
+[[option]]
+feature = "widescreen"
+id = "side_fill"
+label = "Side bars on 4:3 screens"
+description = "What fills the bars beside movies, menus and briefings: black as on the PS1, or a dimmed copy of the picture's edges."
+group = "Video"
+type = "choice"
+default = "black"
+
+[[option.choice]]
+value = "black"
+label = "Black (original)"
+
+[[option.choice]]
+value = "mirror"
+label = "Mirror"
+
+[[option.choice]]
+value = "stretch"
+label = "Stretch edges"
+
+[[option.choice]]
+value = "repeat"
+label = "Repeat"
 
 [[plugin]]
 feature = "widescreen"

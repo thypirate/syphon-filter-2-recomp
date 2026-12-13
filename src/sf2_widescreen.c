@@ -13,6 +13,7 @@
  * Each hook counts its calls (debug server: mod_counters, "sf2.widescreen.*"). */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "mod_plugins.h"
 #include "cpu_state.h"
 #include "gpu.h"
@@ -73,6 +74,24 @@ static void sf2_widen_size_left(struct CPUState* cpu, uint32_t address) {
     psx_mod_counter_add("sf2.widescreen.size_left", 1);
 }
 
+/* The bars beside 4:3 screens (movies, menus, briefings) in the wide view: black as on the PS1, or a dimmed
+ * mirror / edge stretch / repeat of the picture (psxrecomp abf530e4c; same option as SF3). Only the bars change.
+ * SF2_SIDE_FILL ("black", "mirror", "stretch", "repeat") overrides the option for a test run. */
+static void sf2_side_fill_activate(void) {
+    static const struct { const char* name; int mode; } modes[] = {
+        { "black", PSX_MOD_SIDE_FILL_BLACK }, { "mirror", PSX_MOD_SIDE_FILL_MIRROR },
+        { "stretch", PSX_MOD_SIDE_FILL_STRETCH }, { "repeat", PSX_MOD_SIDE_FILL_REPEAT },
+    };
+    char choice[16];
+    const char* fill = getenv("SF2_SIDE_FILL");
+    if (!fill || !*fill) {
+        if (!psx_mod_current_option_value("side_fill", choice, sizeof choice)) return;
+        fill = choice;
+    }
+    for (size_t i = 0; i < sizeof modes / sizeof modes[0]; i++)
+        if (strcmp(fill, modes[i].name) == 0) { (void)psx_mod_set_side_fill(modes[i].mode); return; }
+}
+
 static void sf2_widescreen_activate(void) {
     const char* aspect = getenv("SF2_WIDESCREEN");
     unsigned num = 0, den = 0;
@@ -93,6 +112,7 @@ static void sf2_widescreen_activate(void) {
     /* In-engine cutscenes draw their letterbox as opaque black quads spanning the 4:3 width at the centred draw
      * offset (192,120); widen them over the revealed margins. */
     psx_mod_set_widescreen_band_extension(1);
+    sf2_side_fill_activate();
 }
 
 PSX_MOD_CONSTRUCTOR(sf2_register_widescreen) {
