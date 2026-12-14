@@ -19,6 +19,10 @@ launcher.
   `%USERPROFILE%\.local\share`, and deleted and copied it again on every later rebuild (a file in use could leave
   it half deleted). It now uses the toolchain where setup installed it, copies nothing, and never deletes a
   toolchain folder in use.
+- **A second build-tools entry in your PATH after a later setup rebuild.** A second Generate & rebuild pointed the
+  `RETCOMM_TOOLCHAIN_DIR` setting at the toolchain's version folder and added that folder to your user PATH next
+  to the existing `latest` entry. Setup now always names `latest`, removes such a version-folder entry it added
+  before, and leaves every other PATH entry as it was.
 
 ## [0.1.1] - 2026-12-14
 
