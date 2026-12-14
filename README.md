@@ -37,26 +37,14 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 You set everything in the game's launcher. The defaults are the recommended setup.
 
 - **High resolution**, windowed or fullscreen.
-- **Widescreen up to 21:9** in 3D gameplay: 16:9 (default), or fit the window up to 21:9 for ultrawide screens
-  (Mods > Widescreen). Menus, briefings and movies stay 4:3 and the HUD stays centred, with black
-  side bars or, optionally, a dimmed copy of the picture's edges (Mods > Widescreen > Side bars on 4:3 screens).
-- **60 fps Smooth Motion**: gameplay looks like 60 fps, while the game runs at its original 20 fps with no extra
-  input lag (Mods > Smooth Motion).
-- **Smooth graphics**: no PS1 wobble or warped textures, with gentle texture filtering.
-- **Colour presets**: Polish (default), Vivid, Cinematic, Crisp or Off.
-- **Cleaner movies**: less blocky cutscenes, without adding detail that wasn't there.
-- **Distant characters keep their full model** instead of switching to a simpler one (Mods > Distant
-  Characters).
-- **Smarter camera**: it stays in front of walls (Mods > Camera Wall Collision).
-- **Right-stick camera**, optional: look around Gabe with the right stick (Mods > Right Stick Camera).
-- **Mouse aim**, optional: aim with the mouse, with adjustable sensitivity, inverted Y and an optional walking turn
-  (Mods > Mouse Aim). Click to capture the mouse and press Escape to release it. Mouse buttons can be assigned in
-  Player 1 > Configure.
-- **Fewer visual glitches**: no holes in faces, and walls next to the camera stop vanishing.
-- **Faster mission loads**.
-- **Remap keys and buttons** (Player 1 > Configure).
-- **Performance display**: press F in game for frame rate, frame times, sound buffer and renderer details
-  (rebind it on the launcher's Hotkeys page).
+- **Widescreen up to 21:9** in gameplay. Menus and movies stay 4:3.
+- **60 fps Smooth Motion**: gameplay looks like 60 fps, while the game runs at its original speed with no extra
+  input lag.
+- **Smooth graphics**: no more PS1 wobble or warped textures.
+- **Right-stick camera**, optional.
+- **Mouse aim and remappable controls**, both optional.
+
+More options, such as colour presets, are in the launcher's Settings and Mods pages.
 
 |           |             |
 | --------- | ----------- |
