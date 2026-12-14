@@ -12,6 +12,14 @@ launcher.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Windows setup copying its build tools into your user folder on every rebuild.** `SyphonFilter2.exe`'s
+  Generate & rebuild copied the 795 MB build toolchain from where setup installed it into
+  `%USERPROFILE%\.local\share`, and deleted and copied it again on every later rebuild (a file in use could leave
+  it half deleted). It now uses the toolchain where setup installed it, copies nothing, and never deletes a
+  toolchain folder in use.
+
 ## [0.1.1] - 2026-12-14
 
 ### Fixed
