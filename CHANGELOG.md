@@ -28,6 +28,11 @@ launcher.
   or 21:9, also at 4:3), and dark streaks could cross either view. The in-between frames mixed up the two players'
   views of the same place: a piece of ground took its position from the other player's camera and swept across the
   screen. They now keep each half to its own player's view. One-player pictures are unchanged.
+- **Two large freeze report files written next to the game on every start.** Each launch left two
+  `psx_freeze_dump_*.json` files (about 2 MB each) in the game folder, although nothing had frozen: in its first frame
+  the game spends about 3 seconds reading the whole disc to start its replay (the Playable Replays option, on by
+  default), and the freeze watchdog took that pause for a hang. The watchdog now waits until the game is running
+  before it writes a freeze report. A game that really hangs while starting still gets its report, after 30 seconds.
 
 ## [0.1.1] - 2026-12-14
 
