@@ -12,6 +12,12 @@ launcher.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Fire flashing through walls with Smooth Motion.** At the start of MOSCOW, a flame from the burning car in the
+  street, hidden behind a wall, flashed over Lian and her platform for one 60 fps frame several times a second. The
+  in-between frames now keep a fading fire sprite in its place behind the wall.
+
 ## [0.1.0] - 2026-12-14
 
 The first release: both discs, the disc change, every campaign level and the two-player arenas work on Windows,
