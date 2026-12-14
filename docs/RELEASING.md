@@ -175,8 +175,8 @@ the CHANGELOG section as notes, plus a table of the downloads. A full release is
 replaces the kits and keeps the notes. Without `-f publish=true` it only builds and checks the kits (Actions
 artifacts). The new tag is then the base `scripts/version.sh` counts from.
 
-The repository is private: the release and its kits are visible only to those with access until it is made
-public.
+The repository is public: a published release and its kits are visible to everyone at once. Before publishing,
+check that the CHANGELOG section reads well as release notes.
 
 Then run `check-release.yml` by hand: it does not start by itself, because a release that `release.yml` creates
 with the workflow's own token triggers no other workflow.
