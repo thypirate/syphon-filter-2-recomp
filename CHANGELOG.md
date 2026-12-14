@@ -33,6 +33,11 @@ launcher.
   the game spends about 3 seconds reading the whole disc to start its replay (the Playable Replays option, on by
   default), and the freeze watchdog took that pause for a hang. The watchdog now waits until the game is running
   before it writes a freeze report. A game that really hangs while starting still gets its report, after 30 seconds.
+- **A 3-second pause at the start of every launch.** With Playable Replays on (the default), the first frame waited
+  about 3 seconds while the game read the whole disc image to name the disc in the new replay. The disc is now read
+  in the background and the game starts at once. Replays are unchanged: old replays still play, and new ones name
+  the disc exactly as before. A quit or disc change in the first 3 seconds still waits for that read to finish, so
+  the replay is saved complete.
 
 ## [0.1.1] - 2026-12-14
 
