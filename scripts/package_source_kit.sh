@@ -32,6 +32,8 @@
 # --allow-dirty (local tests only, never for a release): the kit holds this checkout's working copy, every tracked
 # file plus every new file that is not ignored, taken through a temporary index (the real index, branch and history
 # are not touched). KIT_MANIFEST.txt then names the title as <HEAD>+worktree-<tree>. The gates below apply as usual.
+# The top-level submodule pins come from that same tree, so an uncommitted pin bump (a submodule checked out at
+# another commit) is packed and recorded; each submodule is still archived at a commit, never its uncommitted edits.
 #
 # --kit-cache DIR (windows-x64, optional): what scripts/build_kit_cache.sh wrote to DIR from a kit of this same commit
 # made with --no-setup-host: build-recompiler/ (prebuilt emitters, stamped with the framework sources' digest) and
@@ -70,7 +72,7 @@ while [[ $# -gt 0 ]]; do
     --no-setup-host) NO_SETUP_HOST=1; shift ;;
     --kit-cache) KIT_CACHE="${2:?}"; shift 2 ;;
     --allow-dirty) ALLOW_DIRTY=1; shift ;;
-    -h|--help) sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,43p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "unknown argument: $1" ;;
   esac
 done
@@ -118,22 +120,34 @@ elif ! git diff --quiet HEAD -- 2>/dev/null; then
 fi
 
 # --- Submodules: archive each at the commit the parent pins, never a moved checkout. ---
+# pin_of SM: the commit the kit archives for submodule SM. A top-level submodule's pin comes from REV, the tree the kit
+# packs: HEAD, or with --allow-dirty the working copy's tree, whose gitlink is the commit checked out (so an uncommitted
+# pin bump is packed, not the old pin). A nested submodule's pin comes from its parent submodule's HEAD, which the
+# check below holds at the parent's own pin; the parent is archived from a commit, never its working copy.
+pin_of() {
+  local parent
+  parent="$(dirname "$1")"
+  if [[ "${parent}" == "." ]]; then
+    git -C "${ROOT}" ls-tree "${REV}" -- "$1" | awk '{print $3}'
+  else
+    git -C "${ROOT}/${parent}" ls-tree HEAD -- "$(basename "$1")" | awk '{print $3}'
+  fi
+}
 SUBMODULES=()
 while IFS= read -r sm; do
   [[ -n "${sm}" ]] && SUBMODULES+=("${sm}")
 done < <(git submodule foreach --recursive --quiet 'printf "%s\n" "$displaypath"')
 [[ " ${SUBMODULES[*]} " == *" psxrecomp "* ]] || die "psxrecomp is not an initialised submodule"
 for sm in "${SUBMODULES[@]}"; do
-  parent="$(dirname "${sm}")"
-  base="$(basename "${sm}")"
-  [[ "${parent}" == "." ]] && parent=""
-  pinned="$(git -C "${ROOT}/${parent:-.}" ls-tree HEAD "${base}" | awk '{print $3}')"
+  pinned="$(pin_of "${sm}")"
   actual="$(git -C "${ROOT}/${sm}" rev-parse HEAD)"
+  pin_src="HEAD"
+  [[ "${ALLOW_DIRTY}" == 1 && "$(dirname "${sm}")" == "." ]] && pin_src="the working copy"
   if [[ "${pinned}" != "${actual}" ]]; then
     if [[ "${ALLOW_MOVED}" == 1 ]]; then
       echo "package_source_kit: warning: ${sm} is at ${actual}, pinned ${pinned}; archiving the pin" >&2
     else
-      die "${sm} is checked out at ${actual} but HEAD pins ${pinned} (git submodule update --recursive)"
+      die "${sm} is checked out at ${actual} but ${pin_src} pins ${pinned} (git submodule update --recursive)"
     fi
   fi
 done
@@ -159,9 +173,7 @@ mkdir -p "${STAGE}" "${OUT_DIR}"
 # made on Linux, has LF), and vendor_deps.sh then reads every URL with a trailing carriage return.
 git -c core.autocrlf=false archive --format=tar "${REV}" | tar -xf - -C "${STAGE}"
 for sm in "${SUBMODULES[@]}"; do
-  parent="$(dirname "${sm}")"
-  [[ "${parent}" == "." ]] && parent=""
-  pinned="$(git -C "${ROOT}/${parent:-.}" ls-tree HEAD "$(basename "${sm}")" | awk '{print $3}')"
+  pinned="$(pin_of "${sm}")"
   mkdir -p "${STAGE}/${sm}"
   git -c core.autocrlf=false -C "${ROOT}/${sm}" archive --format=tar "${pinned}" | tar -xf - -C "${STAGE}/${sm}"
 done
@@ -262,8 +274,7 @@ printf '%s\n' "${VERSION}" > "${STAGE}/VERSION"
   echo "${PRODUCT} build kit v${VERSION} (${PLATFORM})"
   echo "title ${TITLE_ID}"
   for sm in "${SUBMODULES[@]}"; do
-    parent="$(dirname "${sm}")"; [[ "${parent}" == "." ]] && parent=""
-    echo "${sm} $(git -C "${ROOT}/${parent:-.}" ls-tree HEAD "$(basename "${sm}")" | awk '{print $3}')"
+    echo "${sm} $(pin_of "${sm}")"
   done
   echo "contains: sources committed at the commits above; no game data, no generated game C, no BIOS dump"
   if [[ -n "${KIT_CACHE}" ]]; then
