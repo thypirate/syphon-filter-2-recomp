@@ -12,6 +12,8 @@ launcher.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-14
+
 ### Fixed
 
 - **Fire flashing through walls with Smooth Motion.** At the start of MOSCOW, a flame from the burning car in the
