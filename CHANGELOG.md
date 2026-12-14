@@ -23,6 +23,11 @@ launcher.
   `RETCOMM_TOOLCHAIN_DIR` setting at the toolchain's version folder and added that folder to your user PATH next
   to the existing `latest` entry. Setup now always names `latest`, removes such a version-folder entry it added
   before, and leaves every other PATH entry as it was.
+- **Black wedges in two-player split screen with Smooth Motion.** While a player turned, a black wedge of missing
+  ground could flash in the bottom corner of their half (most visible at the outer side of the left half in 16:9
+  or 21:9, also at 4:3), and dark streaks could cross either view. The in-between frames mixed up the two players'
+  views of the same place: a piece of ground took its position from the other player's camera and swept across the
+  screen. They now keep each half to its own player's view. One-player pictures are unchanged.
 
 ## [0.1.1] - 2026-12-14
 
