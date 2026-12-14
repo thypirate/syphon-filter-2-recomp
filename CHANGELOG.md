@@ -17,6 +17,10 @@ launcher.
 - **Fire flashing through walls with Smooth Motion.** At the start of MOSCOW, a flame from the burning car in the
   street, hidden behind a wall, flashed over Lian and her platform for one 60 fps frame several times a second. The
   in-between frames now keep a fading fire sprite in its place behind the wall.
+- **WRECK's fire wall stepping back with Smooth Motion.** The wall of fire behind the wreck jerked back one step of
+  its animation ten times a second: the in-between frames drew its texture after the game had already scrolled it
+  for the next frame. They now draw it as the game frame did, so the fire moves forward only, at the same pace
+  as with Smooth Motion off.
 
 ## [0.1.0] - 2026-12-14
 

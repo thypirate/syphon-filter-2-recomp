@@ -52,7 +52,8 @@
  * rates by renderer), halves counters.
  * Debug: mod_cmd sf2_scene [reset | r0/r1 render | w0/w1 walk | f0/f1 motion field | dark | probe X Y |
  * dump PATH N | alpha A | p0/p1 pairing | n0/n1 GPU positions | u0/u1 underlay | lists | untagged L | copies |
- * c0/c1 copy-aware textures | fade0/fade1/fade screen fades (forced off / on, counters) |
+ * c0/c1 copy-aware textures | cp0/cp1 their early snapshot (pre_capture) |
+ * fade0/fade1/fade screen fades (forced off / on, counters) |
  * str1/str0/str stretched in-between triangles | g0/g1/gone back faces of characters | sp0/sp1/spr effect sprites |
  * spin0/spin1/spinf0/spinf1/spinu0/spinu1/spind0/spind1/spinw0/spinw1/spin spinning parts (spin_fit), spindump GRP PATH, spinwatch GRP PATH]. */
 #include <math.h>
@@ -655,6 +656,7 @@ typedef struct {
     int16_t ax, ay;            /* draw area origin (selects the frame's buffer) */
     uint8_t proj;              /* bit k: vertex k has a projection */
     uint8_t textured;
+    uint8_t pre;               /* sample the frame's early snapshot (pre_capture): a later copy overwrites its texels */
     uint8_t list, kind;        /* the frame's list it came from (submission order); 1 polygon 2 rect 3 line 4 fill */
     uint16_t pkt;              /* packet index within its list */
     uint16_t sub_source;       /* original packet of this subdivision, or UINT16_MAX if unknown */
@@ -733,8 +735,13 @@ typedef struct { int16_t sx, sy, dx, dy, w, h; uint32_t at; uint8_t list; uint16
 static VCopy s_vcopy[VCOPY_CAP], s_vcopy_last[VCOPY_CAP];
 static uint32_t s_nvcopy, s_nvcopy_last;
 static uint8_t s_vcopy_lost; /* a copy not recorded (full, or wrapping the VRAM edge): no retargeting this frame */
-static struct { uint64_t overwritten, retargeted, kept; } s_vret;
+static struct { uint64_t overwritten, retargeted, kept, pre, pre_frames, pre_refused; } s_vret;
 static int s_retarget_on = 1; /* debug: mod_cmd sf2_scene c0/c1 */
+/* The frame's early VRAM snapshot (pre_capture), emulation thread: 1 requested, taken before copy s_pre_ncopy. */
+static int s_pre_on = 1; /* debug: mod_cmd sf2_scene cp0/cp1 */
+static uint8_t s_pre_req;
+static uint32_t s_pre_ncopy;
+static uint64_t s_pre_ver[SLOTS], s_pre_seq[SLOTS]; /* render thread: each slot's early snapshot and its frame */
 static int32_t sext11(uint32_t v) { return (int32_t)(v << 21) >> 21; }
 
 static Rec* rec_begin(void) {
@@ -746,6 +753,7 @@ static Rec* rec_begin(void) {
     r->tok_verts = r->proj_verts = r->ambiguous = 0;
     s_nvcopy = 0;
     s_vcopy_lost = 0;
+    s_pre_req = 0;
     return r;
 }
 
@@ -1341,6 +1349,7 @@ static void sprite_bind(void) {
 static struct { uint64_t lists, packets, unsupported_cmds; } s_walk;
 
 static void ev(char c, uint32_t a, uint32_t b);
+static void pre_capture(uint32_t nv0);
 static void ot_dma(struct CPUState* cpu, uint32_t a) {
     (void)a;
     if (!on() || !s_rec || !s_walk_on) return;
@@ -1348,6 +1357,7 @@ static void ot_dma(struct CPUState* cpu, uint32_t a) {
     if (!s_fill) s_fill = rec_begin();
     s_walk.lists++;
     sprite_bind();
+    const uint32_t nv0 = s_nvcopy;
     uint32_t p = cpu->gpr[4] & 0x1FFFFCu;
     uint32_t w[256], wa[256];
     for (int guard = 0; guard < 65536 && p != 0xFFFFFCu && p < 0x200000u; guard++) {
@@ -1363,6 +1373,7 @@ static void ot_dma(struct CPUState* cpu, uint32_t a) {
         }
         p = tag & 0xFFFFFCu;
     }
+    pre_capture(nv0); /* before the list reaches the GPU: this hook runs at the DMA start */
     if (s_list_cur < 255) s_list_cur++;
     s_pkt_cur = 0;
 }
@@ -1428,25 +1439,90 @@ static int filled_by(uint32_t i, const int a[4]) {
         if (rect_hit(src, s_vcopy[c].dx, s_vcopy[c].dy, s_vcopy[c].w, s_vcopy[c].h)) return -2;
     return last;
 }
+/* The VRAM a textured polygon samples (inclusive x0 y0 x1 y1): bit 0 its texels (tex), bit 1 its CLUT (clut). */
+static int tri_areas(const Tri* t, int tex[4], int clut[4]) {
+    if (t->textured != 1) return 0;
+    const int depth = (t->m.texpage >> 7) & 3;
+    if (depth == 3) return 0;
+    const int shift = depth == 0 ? 2 : depth == 1 ? 1 : 0, span = 256 >> shift; /* halfwords per texel row */
+    int lo_u = 255, hi_u = 0, lo_v = 255, hi_v = 0;
+    for (int k = 0; k < 3; k++) {
+        if (t->u[k] < lo_u) lo_u = t->u[k];
+        if (t->u[k] > hi_u) hi_u = t->u[k];
+        if (t->v[k] < lo_v) lo_v = t->v[k];
+        if (t->v[k] > hi_v) hi_v = t->v[k];
+    }
+    const int bx = (t->m.texpage & 0xF) * 64, by = ((t->m.texpage >> 4) & 1) * 256;
+    tex[0] = bx + (lo_u >> shift); tex[1] = by + lo_v; tex[2] = bx + (hi_u >> shift); tex[3] = by + hi_v;
+    if (t->m.texture_window) { tex[0] = bx; tex[1] = by; tex[2] = bx + span - 1; tex[3] = by + 255; }
+    if (tex[2] > 1023) tex[2] = 1023;
+    if (depth == 2) return 1;
+    clut[0] = t->m.clut_x; clut[1] = t->m.clut_y; clut[2] = t->m.clut_x + (depth == 0 ? 15 : 255); clut[3] = t->m.clut_y;
+    return 3;
+}
+/* Copies that come after the polygons they overwrite, with no earlier copy to retarget to. WRECK's fire wall scrolls:
+ * at the end of the scene list, after the wall is drawn, the game shifts its texture page one halfword column (a
+ * 63x256 copy at 576,256, then 1x64 copies that wrap the columns round), every other game frame. The frame drew the
+ * wall before the shift; the snapshot at the frame's end holds it after. The in-betweens sampled that, a step ahead
+ * of the game frame that follows them, so the wall stepped back one animation step once per scroll (60 fps only).
+ * SLUMS2's sewer water scrolls the same way (at 640,0, every game frame). pre_capture takes a second snapshot at the
+ * start of the list whose copies overwrite texels an earlier polygon of the frame sampled: the VRAM as it was before
+ * those copies. A polygon samples it (Tri.pre) when a later copy overwrites its texels or CLUT and no copy between that
+ * snapshot and the polygon writes there: then it holds exactly what the polygon drew with. */
+static int copies_hit(uint32_t c0, uint32_t c1, const int a[4]) {
+    for (uint32_t c = c0; c < c1; c++)
+        if (rect_hit(a, s_vcopy[c].dx, s_vcopy[c].dy, s_vcopy[c].w, s_vcopy[c].h)) return 1;
+    return 0;
+}
+static void snapshot_pre_ready(void* user, uint64_t version) { /* render thread, in command order */
+    const uint64_t seq = (uint64_t)(uintptr_t)user;
+    const uint32_t slot = (uint32_t)(seq % SLOTS);
+    if (s_pre_ver[slot]) psx_presentation_gpu_release(s_pre_ver[slot]);
+    s_pre_ver[slot] = version;
+    s_pre_seq[slot] = version ? seq : 0;
+}
+static void pre_capture(uint32_t nv0) {
+    if (s_pre_req || !s_pre_on || !s_retarget_on || s_vcopy_lost || s_nvcopy == nv0 || !s_fill) return;
+    int hit = 0;
+    for (uint32_t c = nv0; c < s_nvcopy && !hit; c++)
+        for (uint32_t j = 0; j < s_vcopy[c].at && j < s_fill->ntris && !hit; j++) {
+            int tex[4], clut[4];
+            const int has = tri_areas(&s_fill->tris[j], tex, clut);
+            hit = ((has & 1) && copies_hit(c, c + 1, tex)) || ((has & 2) && copies_hit(c, c + 1, clut));
+        }
+    if (!hit) return;
+    s_pre_req = 1;
+    s_pre_ncopy = nv0;
+    if (psx_presentation_gpu_snapshot_async(snapshot_pre_ready, (void*)(uintptr_t)s_seq)) s_vret.pre_frames++;
+    else { s_pre_req = 2; s_vret.pre_refused++; }
+}
+/* 1: triangle i samples the early snapshot (see the note above copies_hit). */
+static int pre_fits(uint32_t i, const Tri* t) {
+    if (s_pre_req != 1) return 0;
+    int tex[4], clut[4];
+    const int has = tri_areas(t, tex, clut);
+    if (!has) return 0;
+    uint32_t k = 0; /* copies before triangle i */
+    while (k < s_nvcopy && s_vcopy[k].at <= i) k++;
+    const int later = ((has & 1) && copies_hit(k, s_nvcopy, tex)) || ((has & 2) && copies_hit(k, s_nvcopy, clut));
+    const uint32_t lo = k < s_pre_ncopy ? k : s_pre_ncopy, hi = k < s_pre_ncopy ? s_pre_ncopy : k;
+    return later && !((has & 1) && copies_hit(lo, hi, tex)) && !((has & 2) && copies_hit(lo, hi, clut));
+}
 static void retarget(Rec* r) {
     if (!s_nvcopy || s_vcopy_lost || !s_retarget_on) return;
     for (uint32_t i = 0; i < r->ntris; i++) {
         Tri* t = &r->tris[i];
-        if (t->textured != 1) continue;
-        const int depth = (t->m.texpage >> 7) & 3;
-        if (depth == 3) continue;
-        const int shift = depth == 0 ? 2 : depth == 1 ? 1 : 0, span = 256 >> shift; /* halfwords per texel row */
-        int lo_u = 255, hi_u = 0, lo_v = 255, hi_v = 0;
-        for (int k = 0; k < 3; k++) {
-            if (t->u[k] < lo_u) lo_u = t->u[k];
-            if (t->u[k] > hi_u) hi_u = t->u[k];
-            if (t->v[k] < lo_v) lo_v = t->v[k];
-            if (t->v[k] > hi_v) hi_v = t->v[k];
+        int tex[4], clut[4];
+        const int has = tri_areas(t, tex, clut);
+        if (!has) continue;
+        if (pre_fits(i, t)) {
+            t->pre = 1;
+            s_vret.pre++;
+            continue;
         }
+        const int depth = (t->m.texpage >> 7) & 3;
+        const int shift = depth == 0 ? 2 : depth == 1 ? 1 : 0, span = 256 >> shift; /* halfwords per texel row */
         const int bx = (t->m.texpage & 0xF) * 64, by = ((t->m.texpage >> 4) & 1) * 256;
-        int tex[4] = {bx + (lo_u >> shift), by + lo_v, bx + (hi_u >> shift), by + hi_v};
-        if (t->m.texture_window) { tex[0] = bx; tex[1] = by; tex[2] = bx + span - 1; tex[3] = by + 255; }
-        if (tex[2] > 1023) tex[2] = 1023;
         int c = filled_by(i, tex);
         if (c >= 0 && !t->m.texture_window) { /* the same texels at the source: another page, other u/v */
             const VCopy* f = &s_vcopy[c];
@@ -1463,8 +1539,7 @@ static void retarget(Rec* r) {
                 s_vret.retargeted++;
             } else s_vret.kept++;
         } else if (c != -1) s_vret.kept++;
-        if (depth == 2) continue;
-        const int clut[4] = {t->m.clut_x, t->m.clut_y, t->m.clut_x + (depth == 0 ? 15 : 255), t->m.clut_y};
+        if (!(has & 2)) continue;
         c = filled_by(i, clut);
         if (c >= 0 && (s_vcopy[c].sx - s_vcopy[c].dx) % 16 == 0 && clut[2] + s_vcopy[c].sx - s_vcopy[c].dx < 1024) {
             t->m.clut_x = (uint16_t)(t->m.clut_x + s_vcopy[c].sx - s_vcopy[c].dx);
@@ -1555,6 +1630,10 @@ static void snapshot_ready(void* user, uint64_t version) { /* render thread, in 
     const uint32_t slot = (uint32_t)(seq % SLOTS);
     if (s_release[slot]) psx_presentation_gpu_release(s_release[slot]);
     s_release[slot] = version;
+    if (s_pre_ver[slot] && s_pre_seq[slot] != seq) { /* an older frame's early snapshot (this frame took none) */
+        psx_presentation_gpu_release(s_pre_ver[slot]);
+        s_pre_ver[slot] = s_pre_seq[slot] = 0;
+    }
     if (atomic_load(&r->seq) != seq || !version) return;
     r->texture = version;
     atomic_store(&s_rt_latest, seq);
@@ -3695,6 +3774,14 @@ static uint32_t spin_emit_source(const Spin* spin, const Tri* anchor, const SubS
     return n;
 }
 
+/* The VRAM snapshot a triangle of frame r samples: the frame's early one when a later copy overwrote its texels
+ * (Tri.pre, retarget), else the one at the frame's end. Render thread. */
+static uint64_t tri_texture(const Rec* r, const Tri* t) {
+    const uint32_t slot = (uint32_t)(r - s_rec);
+    if (t->pre && s_pre_ver[slot] && s_pre_seq[slot] == atomic_load(&r->seq)) return s_pre_ver[slot];
+    return r->texture;
+}
+
 /* Debug: time per phase of render_pair (mod_cmd sf2_scene ph: mean us per in-between since the last read). */
 #define PH(i) do { const uint64_t ph_now = now_ns(); s_ph[i] += ph_now - s_ph_t; s_ph_t = ph_now; } while (0)
 static int render_pair(const Rec* old, const Rec* nw, double frame_alpha, int x, int y, int w, int h, int wide_w,
@@ -3799,7 +3886,7 @@ static int render_pair(const Rec* old, const Rec* nw, double frame_alpha, int x,
         if (original && n + 14 <= MAX_TRIS) {
             if (source && rebuilt_sub[t->sub_source - 1]) continue;
             if (source) rebuilt_sub[t->sub_source - 1] = 1;
-            n = spin_emit_source(spin, t, source, m, nw->texture, frame_alpha, ox, y, i, n);
+            n = spin_emit_source(spin, t, source, m, tri_texture(nw, t), frame_alpha, ox, y, i, n);
             s_spins.rebuilt++;
             s_spins.turn[frame_alpha >= 0.5] = spin->th * frame_alpha * 57.29578;
             continue;
@@ -3821,7 +3908,7 @@ static int render_pair(const Rec* old, const Rec* nw, double frame_alpha, int x,
         o->flags = (persp ? 0 : PSX_PRESENTATION_AFFINE_UV) | presentation_mark(t);
         float uv[3][2];
         if (t->textured) {
-            m.texture_version = nw->texture;
+            m.texture_version = tri_texture(nw, t);
             if (t->textured == 2) /* rect: u/v run on from its top-left texel, limits set at capture */
                 for (int k = 0; k < 3; k++) {
                     uv[k][0] = (float)(t->ru + (t->sx[k] - t->rx));
@@ -4947,10 +5034,14 @@ static int command(const char* args, char* reply, int cap) {
         return snprintf(reply, (size_t)cap, "{\"alpha\":%.3f}", s_alpha_override);
     }
     if (args && args[0] == 'c' && (args[1] == '0' || args[1] == '1') && !args[2]) s_retarget_on = args[1] == '1';
+    if (args && !strncmp(args, "cp", 2) && (args[2] == '0' || args[2] == '1') && !args[3]) s_pre_on = args[2] == '1';
     if (args && !strcmp(args, "copies")) { /* the last frame's VRAM copies, and the triangles retargeted (retarget) */
-        int o = snprintf(reply, (size_t)cap, "{\"overwritten\":%llu,\"retargeted\":%llu,\"kept\":%llu,\"copies\":[",
+        int o = snprintf(reply, (size_t)cap,
+                         "{\"overwritten\":%llu,\"retargeted\":%llu,\"kept\":%llu,\"pre\":%llu,\"pre_frames\":%llu,"
+                         "\"pre_refused\":%llu,\"copies\":[",
                          (unsigned long long)s_vret.overwritten, (unsigned long long)s_vret.retargeted,
-                         (unsigned long long)s_vret.kept);
+                         (unsigned long long)s_vret.kept, (unsigned long long)s_vret.pre,
+                         (unsigned long long)s_vret.pre_frames, (unsigned long long)s_vret.pre_refused);
         for (uint32_t k = 0; k < s_nvcopy_last && o < cap - 96; k++) {
             const VCopy* c = &s_vcopy_last[k];
             o += snprintf(reply + o, (size_t)(cap - o), "%s\"l%u p%u tri%u %d,%d>%d,%d %dx%d\"", k ? "," : "", c->list,
