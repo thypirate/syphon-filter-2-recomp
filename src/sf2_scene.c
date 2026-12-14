@@ -3473,7 +3473,11 @@ static void sprite_die_build(const Rec* old, const Rec* nw) {
         if (t->ax != old->ax || t->ay != old->ay || !t->tok[0] || !t->tok[1] || !t->tok[2]) continue;
         const uint32_t a = triset_find(tri_key(t));
         if (a != UINT32_MAX) {
-            if (nw->tris[a].list == t->list) anchor = a;
+            /* The same list counted from each frame's scene list: the two frames do not always send the same number
+             * of lists before it (MOSCOW start: the scene was list 5 in one frame, 3 in the next). Compared by number,
+             * no scene triangle matched, the anchor fell on a later list, and the ending fire sprite was drawn over
+             * the wall that hides it in both frames (a flame flashed on Lian at the first in-between). */
+            if ((int)nw->tris[a].list - nw->main_list == (int)t->list - old->main_list) anchor = a;
             continue;
         }
         if (t->sprite != 7 || !(t->sprite_life & SPR_LAST) || t->proj != 7 || t->zero || s_nsdie >= SPR_DIE_CAP) continue;
@@ -4761,6 +4765,34 @@ static int command(const char* args, char* reply, int cap) {
         return snprintf(reply, (size_t)cap, "{\"ap\":%d}", s_aff_persp);
     }
     if (args && (!strcmp(args, "sp0") || !strcmp(args, "sp1"))) s_sprite_on = args[2] == '1';
+    if (args && !strcmp(args, "sdie")) { /* debug: the last in-between's ending sprites, their anchors, what follows */
+        const uint64_t q = s_rec ? atomic_load(&s_rt_latest) : 0;
+        if (q < 2) return snprintf(reply, (size_t)cap, "{}");
+        const Rec* nw = &s_rec[q % SLOTS];
+        const Rec* old = &s_rec[(q - 1) % SLOTS];
+        int o = snprintf(reply, (size_t)cap, "{\"n\":%u,\"old_n\":%u,\"new_n\":%u,\"main\":%u,\"d\":[", s_nsdie, old->ntris,
+                         nw->ntris, nw->main_list);
+        for (uint32_t j = 0; j < s_nsdie && o < cap - 600; j++) {
+            const uint32_t i = s_sdie[j].old, a = s_sdie[j].anchor;
+            const Tri* t = &old->tris[i];
+            o += snprintf(reply + o, (size_t)(cap - o), "%s\"old%u l%u rgb%06X [%d,%d %d,%d %d,%d] anchor%u", j ? "," : "", i,
+                          t->list, t->rgb[0], t->sx[0] + t->dx, t->sy[0] + t->dy, t->sx[1] + t->dx, t->sy[1] + t->dy,
+                          t->sx[2] + t->dx, t->sy[2] + t->dy, a);
+            if (a < nw->ntris)
+                o += snprintf(reply + o, (size_t)(cap - o), "=k%u,l%u,s%u,@%08X", nw->tris[a].kind, nw->tris[a].list,
+                              nw->tris[a].sprite, nw->tris[a].addr);
+            o += snprintf(reply + o, (size_t)(cap - o), " next:");
+            for (uint32_t m = i + 1; m < old->ntris && m < i + 9; m++) {
+                const Tri* u = &old->tris[m];
+                const int tagged = u->tok[0] && u->tok[1] && u->tok[2];
+                const uint32_t f = tagged ? triset_find(tri_key(u)) : UINT32_MAX;
+                o += snprintf(reply + o, (size_t)(cap - o), " %u:k%u,l%u,s%u,w%u,t%d,f%d", m, u->kind, u->list, u->sprite,
+                              u->world, tagged, f == UINT32_MAX ? -1 : (int)f);
+            }
+            o += snprintf(reply + o, (size_t)(cap - o), "\"");
+        }
+        return o + snprintf(reply + o, (size_t)(cap - o), "]}");
+    }
     if (args && !strcmp(args, "sprites2")) { /* debug: the newest frame's sprite quads: life phase, colour, older pair */
         const uint64_t q = s_rec ? atomic_load(&s_rt_latest) : 0;
         if (q < 2) return snprintf(reply, (size_t)cap, "{}");
