@@ -22,7 +22,8 @@ engine sites in SF2 by byte pattern, not by address. The project layout is PSXRe
 Status: every planned feature is in `main` (the Syphon Filter 3 port's picture, Smooth Motion, widescreen up to 21:9
 with side fills, camera, right-stick camera, mouse aim, performance display, two-player split screen, two-disc build
 kits with the `SyphonFilter2.exe` setup launcher). v0.1.0, the first release, was published on
-2026-12-14 from `b99b28e` (`docs/RELEASING.md`, `CHANGELOG.md`); later versions count from its tag. Next steps:
+2026-12-14 from `b99b28e`; v0.1.1 (four Smooth Motion fixes) is to be published (`docs/RELEASING.md`,
+`CHANGELOG.md`); later versions count from the newest tag. Next steps:
 `plan.md` (local) and the newest "Handoff" in `scratchpad.md` (local).
 
 ## Windows build (primary)

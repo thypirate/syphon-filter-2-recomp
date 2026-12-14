@@ -5,7 +5,7 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 
 > [!WARNING]
 > **Work in progress.** This is an unofficial port (latest release:
-> [v0.1.0](https://github.com/thypirate/syphon-filter-2-recomp/releases/tag/v0.1.0)). Every mission loads and plays,
+> [v0.1.1](https://github.com/thypirate/syphon-filter-2-recomp/releases/tag/v0.1.1)). Every mission loads and plays,
 > and the disc change works, but nobody has played the whole game through on it yet. You need your own copy of
 > the game (both discs), which is not included. A BIOS dump of your own console is recommended; without one the
 > free OpenBIOS is used.
