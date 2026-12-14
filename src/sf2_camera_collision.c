@@ -27,7 +27,8 @@
  * Comments below that name places (Kabul, Tokyo, the men's room, the sewer, slot numbers) are SF3's evidence for
  * each rule; the constants are SF3's, unchanged.
  * Debug server: mod_cmd sf2_camera "" (state), "0"/"1"/"2" (off/on/measure only), "l" (last updates), "v", "m", "y",
- * "s"+"f<n>" (face snapshot), "t0"/"t1" (Steady), "o"/"n" (smoothing), "p<units>" (pacing). */
+ * "s"+"f<n>" (face snapshot), "t0"/"t1" (Steady), "o"/"n" (smoothing), "p<units>" (pacing), "k<units>" (nearest
+ * distance), "d" / "d0" / "d1" (player kept drawn: last updates / off / on). */
 #include "cpu_state.h"
 #include "mod_plugins.h"
 #include <math.h>
@@ -182,8 +183,21 @@ static int steady;
  * head fills the middle of the screen; nearer, the near plane cuts it away. There the wall is nearer the player than
  * any camera position outside the head, so the view eases to this floor instead of snapping to the wall (it stays
  * behind such a wall, as the original camera was; see `unclearable` in apply_camera). Debug 'k<units>' (k0 = SF3
- * behaviour), env SF2_CAMERA_MIN. */
+ * behaviour), env SF2_CAMERA_MIN. What actually removes the whole player that near is the game's own near rule for
+ * characters, not the near plane; the floor alone did not keep her drawn (KEEP_DRAWN_SZ below). */
 static double min_dist = 48.0;
+/* SF2 only: never hide the player where the original camera shows her. The character draw loop (0x80019854) takes
+ * each character's depth value from 0x8001AA5C: 3/4 of the view depth (SZ) of the model's origin, [model+0x14] in
+ * render space. Below 0x46 the character is drawn see-through (0x8001A378), below 0x25 not at all (0x8001A3A4): the
+ * game's own rule for a camera that comes too close. So an eye pulled in by collision can drop the player out of the
+ * picture where the game's own camera shows her. AIRBASE (sweep, LF 218, backed against a wall): the game's eye was 73
+ * units out (origin SZ 72, depth value 54, drawn), collision eased it to the min_dist floor 48 (SZ 48, value 36) and
+ * Lian vanished; at 49 she was drawn. When the game's own eye leaves the player drawn, the view stays far enough out
+ * that her origin is at least KEEP_DRAWN_SZ deep (the game's limit is SZ 50; two units for the rounding of the eye),
+ * even if that leaves it behind a wall, as the original camera is there. Never pulls in. See keep_drawn_dist. */
+#define HIDE_SZ 50.0      /* (3 * SZ) >> 2 < 0x25: the game does not draw the character */
+#define KEEP_DRAWN_SZ 52.0
+static int keep_drawn = 1; /* debug 'd0'/'d1', env SF2_CAMERA_KEEP_PLAYER=0 (A/B) */
 #define STEP 8.0
 #define MAX_TESTED 1024
 /* These faces are valid during actor processing. Keep their geometry until the
@@ -483,6 +497,60 @@ static WallFace snap_faces[ACTOR_FACES + SCENE_FACES];
 static unsigned snap_count, snap_actor;
 static Vec snap_pivot, snap_eye;
 static volatile int snap_request;
+/* Nearest distance from the pivot along the ray at which the followed model is still drawn (see KEEP_DRAWN_SZ), or 0
+ * when the game's own eye (the whole ray) already leaves it undrawn. The view axis is the camera matrix's third column
+ * (halfwords 2, 5, 8; the first two columns carry the projection scale): with the AIRBASE values it gives the origin's
+ * SZ within one unit of the game's depth value at 48, 60 and 73 units. sz_game: the origin's SZ at the game's eye
+ * (the largest of the guesses below).
+ * The origin read here is one frame old: the game moves the model after this hook and draws it where it moved to
+ * (frame-end RAM gives the game's depth value exactly; the origin read here does not). Carrying it on by its last
+ * step is not enough either: AIRBASEX, backing into the wall at 9-17 units per frame, the old origin put the depth
+ * 8-12 units too deep (Lian still vanished for 17 frames of a sweep); DISCO, stopping at a wall (step 9 -> 2 -> 0),
+ * the carried origin put it 7-10 units too near, the original was taken for hidden and Lian vanished. So the origin
+ * is taken anywhere within two steps of where it is now, either way (standing against a wall the origin also shuffles
+ * a few units back and forth: SLUMS2): the original counts as drawn if any of these shows it (when unsure the game's
+ * own camera is kept, which draws exactly what the original draws), and the view stays out far enough for all of
+ * them. With a shuffling origin that distance alternated 50, 59, 50, 56 from update to update, an in-out flicker
+ * with Smooth Motion; so it comes back in by at most KEEP_EASE per update (going out is at once). */
+#define KEEP_EASE 8.0
+static Vec root_prev;
+static uint32_t root_prev_run;
+static double keep_a, keep_b; /* debug: origin SZ at the shown distance is keep_a - shown / len * keep_b (nearest) */
+static double keep_drawn_dist(uint32_t camera, uint32_t model, Vec ray, double len, double* sz_game) {
+    *sz_game = -1;
+    if (!ram(model, 0x20))
+        return 0;
+    Vec axis = {(int16_t)psx_mod_read_half(camera + 4), (int16_t)psx_mod_read_half(camera + 10),
+                (int16_t)psx_mod_read_half(camera + 16)};
+    const double n2 = dot(axis, axis);
+    if (n2 < 1000.0 * 1000.0)
+        return 0;
+    axis = scale(axis, 1 / sqrt(n2));
+    const Vec root = read_pos(model + 0x14);
+    Vec step = sub(root, root_prev);
+    const int consecutive = root_prev_run + 1 == runs;
+    if (!consecutive || dot(step, step) > 64.0 * 64.0) /* first update, or a jump (cut, load) */
+        step = (Vec){0, 0, 0};
+    root_prev = root, root_prev_run = runs;
+    /* a = the origin's depth in front of the pivot, within two steps either way; SZ at pivot + f * ray is a - f * b,
+     * b < 0 (the eye is behind the pivot). */
+    /* The larger of the last two steps: SLUMS2, against a wall, the origin moved on every other update only (steps
+     * 0, X, 0, X), so the distance needed still alternated by 3-8 units. */
+    static double last_da;
+    const double da_now = 2 * fabs(dot(axis, step)), da = fmax(da_now, consecutive ? last_da : 0);
+    last_da = da_now;
+    const double a0 = dot(axis, sub(root, follow_pivot)), b = dot(axis, ray);
+    keep_a = a0 - da, keep_b = b;
+    *sz_game = a0 + da - b;
+    static double last_keep;
+    double keep = 0;
+    if (keep_drawn && *sz_game >= HIDE_SZ && b < -1)
+        keep = fmin(len, len * (a0 - da - KEEP_DRAWN_SZ) / b);
+    if (consecutive && last_keep > 0)
+        keep = fmax(keep, fmin(len, last_keep - KEEP_EASE));
+    return last_keep = fmax(0, keep);
+}
+static int keep_ring[16][5]; /* debug 'd': [run, origin SZ at the game's eye, keep distance, shown, origin SZ there] */
 static void apply_camera(struct CPUState* cpu, uint32_t pc) {
     (void)pc;
     /* The camera shake pass has now finished writing the render-space eye.
@@ -737,6 +805,12 @@ static void apply_camera(struct CPUState* cpu, uint32_t pc) {
         shown = before;
     if (min_dist > 0)
         shown = fmax(shown, fmin(len, min_dist));
+    double sz_game;
+    const double keep = keep_drawn_dist(camera, model, ray, len, &sz_game);
+    shown = fmax(shown, keep); /* the player stays drawn where the game's own camera draws her */
+    keep_ring[(runs - 1) & 15][0] = (int)(runs - 1), keep_ring[(runs - 1) & 15][1] = (int)lround(sz_game);
+    keep_ring[(runs - 1) & 15][2] = (int)lround(keep), keep_ring[(runs - 1) & 15][3] = (int)lround(shown);
+    keep_ring[(runs - 1) & 15][4] = sz_game < 0 ? -1 : (int)lround(keep_a - shown / len * keep_b);
     fraction = steady ? shown / len : fmin(1, shown / len);
     trace[(runs - 1) & 15] = (Trace){runs - 1, (int)len, (int)wall, (int)shown, (int)fmin(smoothing ? ahead_hit : ahead, 9999),
                                      {(int)pred[1], (int)pred[2], (int)pred[3], (int)pred[4], (int)pred[5], (int)pred[6]},
@@ -762,6 +836,22 @@ static int command(const char* args, char* reply, int cap) {
         int n = snprintf(reply, (size_t)cap, "[");
         for (unsigned i = 0; i < seen_count && n < cap; i++)
             n += snprintf(reply + n, (size_t)(cap - n), "%s%u", i ? "," : "", seen_actors[i]);
+        if (n < cap)
+            n += snprintf(reply + n, (size_t)(cap - n), "]");
+        return n;
+    }
+    /* d0/d1: keep the player drawn off/on; d: last updates [run, origin SZ at the game's eye, keep, shown, SZ there] */
+    if (args && args[0] == 'd') {
+        if (args[1] == '0' || args[1] == '1') {
+            keep_drawn = args[1] == '1';
+            return snprintf(reply, (size_t)cap, "{\"keep_drawn\":%d}", keep_drawn);
+        }
+        int n = snprintf(reply, (size_t)cap, "[");
+        for (uint32_t r = runs > 12 ? runs - 12 : 0; r < runs && n < cap; r++) {
+            const int* k = keep_ring[r & 15];
+            n += snprintf(reply + n, (size_t)(cap - n), "%s[%d,%d,%d,%d,%d]", n > 1 ? "," : "", k[0], k[1], k[2], k[3],
+                          k[4]);
+        }
         if (n < cap)
             n += snprintf(reply + n, (size_t)(cap - n), "]");
         return n;
@@ -871,6 +961,8 @@ static void activate(void) {
     e = getenv("SF2_CAMERA_MIN"); /* nearest camera distance to the pivot in units, 0 = none (SF3 behaviour) */
     if (e && *e)
         min_dist = atof(e);
+    e = getenv("SF2_CAMERA_KEEP_PLAYER"); /* 0 = the view may hide the player (A/B; see KEEP_DRAWN_SZ) */
+    keep_drawn = !e || e[0] != '0';
     e = getenv("SF2_CAMERA_PACE"); /* step threshold in units, 0 = no pacing (A/B) */
     if (e && *e)
         pace_rate = atof(e);

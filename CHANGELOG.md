@@ -38,6 +38,12 @@ launcher.
   in the background and the game starts at once. Replays are unchanged: old replays still play, and new ones name
   the disc exactly as before. A quit or disc change in the first 3 seconds still waits for that read to finish, so
   the replay is saved complete.
+- **Lian disappearing when the camera is pushed close to her by a wall.** With camera collision on, backing Lian
+  against a wall or a tree could make her vanish completely (Airbase, after turning right at the first corridor),
+  while the original camera shows her head filling the screen there. The game itself stops drawing a character
+  the camera comes too close to, and the collision camera came closer than the original one. The camera now stays
+  far enough out that Lian is drawn wherever the original camera draws her. With camera collision off nothing
+  changes.
 
 ## [0.1.1] - 2026-12-14
 
