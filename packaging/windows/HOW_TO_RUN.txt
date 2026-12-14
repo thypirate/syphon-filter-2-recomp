@@ -35,9 +35,16 @@ Settings (in the launcher)
     PGXP tuning > PGXP depth buffer   on by default for Smooth
 
   Mods
-    Widescreen > Aspect ratio     16:9 (default) or 4:3 (original). 16:9
-                                  widens 3D gameplay; menus, briefings and
-                                  movies stay 4:3 and the HUD stays centred.
+    Widescreen > Aspect ratio     16:9 (default), 4:3 (original) or Fit to
+                                  window (up to 21:9, for ultrawide
+                                  screens). Widescreen widens 3D gameplay;
+                                  menus, briefings and movies stay 4:3 and
+                                  the HUD stays centred.
+    Widescreen > Side bars on 4:3 screens
+                                  Black (original), or fill the bars beside
+                                  4:3 screens with a dimmed copy of the
+                                  picture's edges: Mirror, Stretch edges or
+                                  Repeat.
     Camera Wall Collision         on: the follow camera stays in front of
                                   walls. Off: the game's original camera.
                                   Camera: Original (default) or Steady
@@ -79,6 +86,9 @@ cinematic.pfx, crisp.pfx and polish_all.pfx in the Post-effect chain.
 Controller: the pad is a DualShock locked in analog mode; the left stick moves
 Gabe with a 20% deadzone. To remap controls, choose Keyboard or your gamepad
 under Player 1 > Input, then open Configure.
+
+Performance display: press F in game for the frame rate, frame times, sound
+buffer and renderer details. Rebind it on the launcher's Hotkeys page.
 
 Cover art: none is included. To show your own in the launcher, put a PNG, JPG
 or TGA image in artwork\SCUS-94451\ (Disc 1) and artwork\SCUS-94492\ (Disc 2)
