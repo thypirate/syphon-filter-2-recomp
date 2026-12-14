@@ -35,7 +35,8 @@ VER="${VER%%[-+]*}"
 MAJ=${BASH_REMATCH[1]} MIN=${BASH_REMATCH[2]} PAT=${BASH_REMATCH[3]}
 
 if [[ -n "$RANGE" ]]; then
-    # One record per commit: subject, then body, NUL-terminated.
+    # One record per commit: subject, then body, NUL-terminated. Every non-merge commit in the range counts, oldest
+    # first (--topo-order: parents before children), so commits merged through PR merge commits count too.
     while IFS= read -r -d '' rec; do
         rec="${rec#$'\n'}"   # git ends each record with a newline, so the next one starts with it
         subject="${rec%%$'\n'*}"
@@ -51,7 +52,7 @@ if [[ -n "$RANGE" ]]; then
         elif [[ "$subject" =~ ^fix(\([^\)]*\))?: ]]; then
             PAT=$((PAT + 1))
         fi
-    done < <(git -C "$ROOT" log --reverse --first-parent --no-merges --format='%s%n%b%x00' "$RANGE")
+    done < <(git -C "$ROOT" log --reverse --topo-order --no-merges --format='%s%n%b%x00' "$RANGE")
 fi
 
 if (( FULL )); then
