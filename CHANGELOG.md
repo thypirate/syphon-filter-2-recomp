@@ -3,17 +3,20 @@
 This file lists notable changes to the Syphon Filter 2 recompilation, for players and contributors.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
-[Semantic Versioning](https://semver.org) and come from the commit subjects (`scripts/version.sh`, starting at the
-`VERSION` file's `0.1.0` until the first release tag; see `docs/RELEASING.md`). Releases are build kits on the
-GitHub Releases page; there has been none yet.
+[Semantic Versioning](https://semver.org) and come from the commit subjects (`scripts/version.sh`, counted from
+the newest release tag; see `docs/RELEASING.md`). Releases are build kits on the GitHub Releases page; the first
+was v0.1.0.
 
 Settings written as `SF2_...=value` are environment variables for test runs. Players set the same options in the
 launcher.
 
 ## [Unreleased]
 
-The first playable version: both discs, the disc change and every campaign level work on Windows, with the
-Syphon Filter 3 port's picture and camera improvements.
+## [0.1.0] - 2026-12-14
+
+The first release: both discs, the disc change, every campaign level and the two-player arenas work on Windows,
+with the Syphon Filter 3 port's picture and camera improvements. Nobody has played the whole game through on it
+yet.
 
 ### Added
 

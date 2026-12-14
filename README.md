@@ -4,7 +4,7 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 [thypirate/psxrecomp](https://github.com/thypirate/psxrecomp) for this game's fixes.
 
 > [!WARNING]
-> **Work in progress.** This is an unofficial port and there is no release yet. Every mission loads and plays,
+> **Work in progress.** This is an unofficial port; v0.1.0 is its first release. Every mission loads and plays,
 > and the disc change works, but nobody has played the whole game through on it yet. You need your own copy of
 > the game (both discs), which is not included. A BIOS dump of your own console is recommended; without one the
 > free OpenBIOS is used.
@@ -77,8 +77,9 @@ You need:
 - Windows 10 or later (64-bit) and about 3 GB of free disk space. Linux and macOS kits exist but are untested for
   this game.
 
-There is no release yet. Releases will be **build kits**, not the game: the source plus a launcher that builds the
-game on your computer from your own discs. A kit holds no game code, disc data or Sony BIOS.
+Get the newest build kit from the [Releases](../../releases) page (on Windows,
+`SyphonFilter2-vX.Y.Z-windows-x64-build-kit.zip`). A release is a **build kit**, not the game: the source plus a
+launcher that builds the game on your computer from your own discs. A kit holds no game code, disc data or Sony BIOS.
 
 1. Extract the kit to a short folder, such as `C:\SF2`.
 2. Put both discs' `.cue` and `.bin` files in one folder, named as in a Redump set

@@ -16,9 +16,13 @@ Two goals, in order:
 SF2 uses the same Eidetic engine as Syphon Filter 3 (sister project `thypirate/syphon-filter-3-recomp`). Find SF3's
 engine sites in SF2 by byte pattern, not by address. The project layout is PSXRecomp's New Project Layout
 (scaffolded 2026-12-07): game code and config at the root, `psxrecomp/` as a root-level submodule on the user's fork
-`thypirate/psxrecomp`, branch `feat/input-schedule`.
+`thypirate/psxrecomp`, branch `feat/input-schedule`, and `recomp-ui/` (the launcher) on the fork
+`thypirate/recomp-ui`, branch `feat/smaa`.
 
-Status and next steps: `plan.md` (local) and the newest "Handoff" in `scratchpad.md` (local).
+Status: every planned feature is in `main` (the Syphon Filter 3 port's picture, Smooth Motion, widescreen up to 21:9
+with side fills, camera, right-stick camera, mouse aim, performance display, two-player split screen, two-disc build
+kits with the `SyphonFilter2.exe` setup launcher). v0.1.0 is the first release (`docs/RELEASING.md`,
+`CHANGELOG.md`). Next steps: `plan.md` (local) and the newest "Handoff" in `scratchpad.md` (local).
 
 ## Windows build (primary)
 
@@ -87,6 +91,9 @@ it is proven and copied here.
   `codegen_setup.*`, `CMakeLists.txt`: title config, scaffold-generated; edit by hand as evidence comes in.
 - `generated/` (gitignored): recompiled game C, produced locally from the player's own disc. Never committed,
   never hand-edited.
+- `src/sf2_*.c`: the features' code; `mods/preloaded/packages/`: one option package per feature (launcher Mods page).
+- `packaging/` (player texts; `kit/` = the build-from-disc scripts and `disc2.toml`) and `docs/RELEASING.md`: how a
+  release (build kits only) is made and tested.
 - `scripts/`: this project's tools. `psxrecomp/tools/` has the framework's tools; use those, don't reimplement.
 
 ## Rules
