@@ -21,6 +21,11 @@ launcher.
   its animation ten times a second: the in-between frames drew its texture after the game had already scrolled it
   for the next frame. They now draw it as the game frame did, so the fire moves forward only, at the same pace
   as with Smooth Motion off.
+- **Flickering close ground and screen corners with Smooth Motion.** Ground or walls right next to the camera
+  flickered or changed shade while Smooth Motion was on, because the in-between frames drew their texture slightly
+  shifted from the game's own frames. Seen on the ground slab at the bottom right near the start of WRECK, and in the
+  side areas of the 16:9 or 21:9 picture (the top left of a HWAY cliff, the bottom right of a DARKMUSE planter). The
+  in-between frames now texture these close pieces exactly as the game's frames do.
 
 ## [0.1.0] - 2026-12-14
 

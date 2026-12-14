@@ -1719,6 +1719,7 @@ static int s_hl;
  * wall's texture slid against the game frame's on every in-between: 20 Hz wall flicker (user savestates in the
  * Senate passage and vents: 77243 / 282828 differing pixels -> 478 / 2079). Debug "ap0" = affine (old). */
 static int s_aff_persp = 1;
+static int s_texz_on = 1; /* the GPU's texture depth on subdivision corners (tex_scale); debug "tz0" = the mix */
 static int how_index(char c) {
     switch (c) { case 'L': return 0; case 'T': return 1; case 'A': return 2; case 'P': return 3; case 'S': return 4;
                  case 'H': return 5; case 'D': return 7; case 'R': return 8; default: return 6; }
@@ -3318,6 +3319,30 @@ static void gone_build(const Rec* old, const Rec* nw) {
 static float area2(const float* x, const float* y) {
     return (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0]);
 }
+/* The depth the GPU textures a corner with, over the depth the in-between moves it with (1: the same). The GPU takes a
+ * textured packet's perspective from each word's PGXP depth (gpu.c prepare_texture_triangle). A subdivision corner
+ * that sf2_near_clip.c places at its projection carries the mix of its source corners there, as here (sub_link). One it
+ * leaves at the game's screen midpoint (beside the camera, far past the screen edge: more than place_max pixels from
+ * its projection) keeps the depth the game's arithmetic carried, often one source corner's: 294 where the mix is 214.
+ * Textured with the mix, a near wall piece reaching into the 16:9 side area showed another part of its texture in the
+ * in-betweens than in the game frames: the corner of the side area flickered at 20 Hz (HWAY cliff top left, DARKMUSE
+ * planter bottom right). Only subdivision pieces (affine), which the GPU textures perspective-correct (gpu_persp). */
+static float tex_scale(const Tri* t, int k) {
+    if (!t->affine || t->textured != 1 || !t->gpu_persp) return 1.0f;
+    const float sz = t->native_sz[k], z = t->p[k].z;
+    return sz > 0.0f && z > 1.0f ? sz / z : 1.0f;
+}
+/* The same between the two frames: from the older frame's copy of the triangle (otri_find) to the newer one's. */
+static float tex_scale_pair(const Rec* old, const Tri* t, int k, double alpha) {
+    const float s = tex_scale(t, k);
+    const Tri* ot = t->affine && t->tok[k] ? otri_find(old, t) : NULL;
+    for (int j = 0; ot && j < 3; j++)
+        if (ot->tok[j] == t->tok[k]) {
+            const float so = tex_scale(ot, j);
+            return (float)(so + (s - so) * alpha);
+        }
+    return s;
+}
 /* An older-only triangle in between (s_gone[j]), drawn with the draw offset of its anchor. */
 static float presentation_depth(const Tri* t, int corner, float z) {
     if (t->depth != PSX_PRESENTATION_SCENE_DEPTH) return z;
@@ -3413,7 +3438,7 @@ static uint32_t gone_emit(const Rec* old, const Rec* nw, uint32_t j, double alph
         PsxPresentationDrawVertex* v = &o->vertices[k];
         v->x = xa[k] + a->dx + ox;
         v->y = ya[k] + a->dy + y;
-        v->reciprocal_z = 1.0 / p[k].z;
+        v->reciprocal_z = 1.0 / (p[k].z * (s_texz_on ? tex_scale(t, k) : 1.0f));
         v->depth = presentation_depth(t, k, p[k].z);
         v->uv[0] = uv[k][0];
         v->uv[1] = uv[k][1];
@@ -4169,7 +4194,7 @@ static int render_pair(const Rec* old, const Rec* nw, double frame_alpha, int x,
                     }
                     v->x = p.x / p.z + t->dx + ox;
                     v->y = p.y / p.z + t->dy + y;
-                    v->reciprocal_z = 1.0 / p.z;
+                    v->reciprocal_z = 1.0 / (p.z * (s_texz_on ? tex_scale_pair(old, t, k, alpha) : 1.0f));
                     v->depth = presentation_depth(t, k, p.z);
                 } else {
                     /* No projection: where the GPU draws it (drawn_position); a projected corner here (the
@@ -4846,6 +4871,10 @@ static int command(const char* args, char* reply, int cap) {
         return snprintf(reply, (size_t)cap, "{\"under\":%d,\"frames\":%llu,\"tris\":%llu,\"no_map\":%llu}",
                         s_under_on, (unsigned long long)s_under.frames, (unsigned long long)s_under.tris,
                         (unsigned long long)s_under.no_map);
+    }
+    if (args && (!strcmp(args, "tz0") || !strcmp(args, "tz1"))) {
+        s_texz_on = args[2] == '1';
+        return snprintf(reply, (size_t)cap, "{\"tz\":%d}", s_texz_on);
     }
     if (args && (!strcmp(args, "ap0") || !strcmp(args, "ap1"))) {
         s_aff_persp = args[2] == '1';
