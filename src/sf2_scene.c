@@ -35,14 +35,16 @@
  *               0x800202B4 / 0x80020360 / 0x8002040C / 0x800204C0 / 0x80021200 / 0x800212AC.
  *   Effect sprites: GsSortSprite 0x800F4360 (override that declines), packet pointer [0x8013E6DC].
  * Screen-space primitives (the HUD, character blob shadows, wall pieces the game clipped) have no tag: each pairs
- * with the same-looking primitive of the older frame in the same list, nearest within 48 px, and moves between the
+ * with the same-looking primitive of the older frame in the same list (counted from the scene list: same_list),
+ * nearest within 48 px, and moves between the
  * two (a static HUD element pairs with itself). Vertices of the 3D scene with no counterpart (the game's near-plane
  * clipping makes new ones every frame; new geometry; unpaired screen-space pieces of the scene list) follow the
  * screen motion of the interpolated vertices around them, so no gap opens beside them. MOSCOW2/MOSCOW3's snow flakes
  * are such vertices: they are projected with RTPS outside the hooked renderers (snow is a level object, its handler
  * DLF code in the heap, not in the EXE; not hooked), so they carry no tag. They follow the camera's motion in between; their own fall steps at 20 Hz.
  * Lists (SF2, every level checked with mod_cmd sf2_scene lists): 2 clears, 3 the scene (world, characters, objects,
- * shadows), 4 and 5 the HUD (lines and panels, then the font), as in SF3. The scene list is found per frame.
+ * shadows), 4 and 5 the HUD (lines and panels, then the font), as in SF3. The scene list is found per frame: MOSCOW
+ * sends one or two more lists before it in some frames, so lists are compared across frames by their place from it.
  *
  * Depth-tested polygons carry their native PGXP policy into the in-between render. The private target uses
  * the same scene tolerance and character prepass, and fills clear its depth in draw order.
@@ -52,7 +54,8 @@
  * rates by renderer), halves counters.
  * Debug: mod_cmd sf2_scene [reset | r0/r1 render | w0/w1 walk | f0/f1 motion field | dark | probe X Y |
  * dump PATH N | alpha A | p0/p1 pairing | n0/n1 GPU positions | u0/u1 underlay | lists | untagged L | copies |
- * c0/c1 copy-aware textures | cp0/cp1 their early snapshot (pre_capture) |
+ * c0/c1 copy-aware textures | cp0/cp1 their early snapshot (pre_capture) | rl0/rl1 lists matched by number / from
+ * the scene list (same_list) |
  * fade0/fade1/fade screen fades (forced off / on, counters) |
  * str1/str0/str stretched in-between triangles | g0/g1/gone back faces of characters | sp0/sp1/spr effect sprites |
  * spin0/spin1/spinf0/spinf1/spinu0/spinu1/spind0/spind1/spinw0/spinw1/spin spinning parts (spin_fit), spindump GRP PATH, spinwatch GRP PATH]. */
@@ -658,6 +661,7 @@ typedef struct {
     uint8_t textured;
     uint8_t pre;               /* sample the frame's early snapshot (pre_capture): a later copy overwrites its texels */
     uint8_t list, kind;        /* the frame's list it came from (submission order); 1 polygon 2 rect 3 line 4 fill */
+    int8_t rlist;              /* list less the frame's main_list (seal): the list as compared across frames */
     uint16_t pkt;              /* packet index within its list */
     uint16_t sub_source;       /* original packet of this subdivision, or UINT16_MAX if unknown */
     uint8_t skip;              /* debug: kept for the probe only (the GPU rejects it) */
@@ -1569,6 +1573,10 @@ static void seal(Rec* r) {
     r->main_list = 0;
     for (int l = 1; l < 32; l++)
         if (per_list[l] > per_list[r->main_list]) r->main_list = (uint8_t)l;
+    for (uint32_t i = 0; i < r->ntris; i++) { /* same_list: lists counted from the scene list */
+        const int d = (int)r->tris[i].list - r->main_list;
+        r->tris[i].rlist = (int8_t)(d < -128 ? -128 : d > 127 ? 127 : d);
+    }
     r->n_check = r->n_set = r->n_semi = r->n_flat = r->n_breaks = 0;
     for (uint32_t i = 0; i < r->ntris; i++) {
         const PsxPresentationMaterial* m = &r->tris[i].m;
@@ -1995,8 +2003,17 @@ static void pair_index(const Rec* old) {
         if (pairable(t) && !t->skip && !t->zero && t->ax == old->ax && t->ay == old->ay) s_cand[s_ncand++] = i;
     }
 }
+/* Two frames' lists are matched by their place from the scene list (Rec.main_list), not by their number. A game frame
+ * does not always send the same number of lists before the scene: in MOSCOW a list without triangles (head
+ * 0x80117CA0) is sent after FrameEnd's entry in some frames, once or twice, and counts as the next frame's first
+ * list, so the scene list is 3, 4 or 5 from one frame to the next. Matched by number, the snow flakes (small flat
+ * see-through triangles in the scene list, drawn in screen space) and the HUD found no partner in about 4 of 5
+ * in-betweens: the flakes moved only with the camera and fell at the game's 20 fps while MOSCOW2's fell smoothly
+ * (scene2d pairs 20% vs 98%, mod_cmd sf2_scene ps1 + pairs). Debug: mod_cmd sf2_scene rl0 compares numbers again. */
+static int s_rel_list = 1;
+static int same_list(const Tri* a, const Tri* b) { return s_rel_list ? a->rlist == b->rlist : a->list == b->list; }
 static int same_look(const Tri* a, const Tri* b) {
-    if (a->list != b->list || a->kind != b->kind || a->textured != b->textured || a->m.semi != b->m.semi) return 0;
+    if (!same_list(a, b) || a->kind != b->kind || a->textured != b->textured || a->m.semi != b->m.semi) return 0;
     if (!a->textured) return 1;
     if (a->m.texpage != b->m.texpage || a->m.clut_x != b->m.clut_x || a->m.clut_y != b->m.clut_y) return 0;
     for (int k = 0; k < 3; k++)
@@ -2014,7 +2031,7 @@ static const Tri* pair_old(const Rec* old, const Tri* t) {
     for (uint32_t c = 0; c < s_ncand; c++) {
         const Tri* q = &old->tris[s_cand[c]];
         if (!same_look(t, q)) {
-            if (t->textured && q->list == t->list && q->kind == t->kind && q->textured && q->m.semi == t->m.semi &&
+            if (t->textured && same_list(q, t) && q->kind == t->kind && q->textured && q->m.semi == t->m.semi &&
                 q->m.texpage == t->m.texpage && q->m.clut_x == t->m.clut_x && q->m.clut_y == t->m.clut_y &&
                 same_place(t, q))
                 replaced = 1;
@@ -3674,7 +3691,7 @@ static int fade_overlay(const Tri* t) {
     return dw > 0 && dh > 0 && (hx - lx) * 2 >= dw && (hy - ly) * 2 >= dh;
 }
 static int fade_same(const Tri* a, const Tri* b) {
-    return a->list == b->list && a->kind == b->kind && a->m.semi == b->m.semi && fade_overlay(a) && same_place(a, b);
+    return same_list(a, b) && a->kind == b->kind && a->m.semi == b->m.semi && fade_overlay(a) && same_place(a, b);
 }
 static void fade_color(const Rec* old, const Rec* nw, uint32_t ti, double alpha, PsxPresentationTriangle* o) {
     s_fade.overlays++;
@@ -4879,6 +4896,10 @@ static int command(const char* args, char* reply, int cap) {
     if (args && (!strcmp(args, "ap0") || !strcmp(args, "ap1"))) {
         s_aff_persp = args[2] == '1';
         return snprintf(reply, (size_t)cap, "{\"ap\":%d}", s_aff_persp);
+    }
+    if (args && (!strcmp(args, "rl0") || !strcmp(args, "rl1"))) {
+        s_rel_list = args[2] == '1';
+        return snprintf(reply, (size_t)cap, "{\"rl\":%d}", s_rel_list);
     }
     if (args && (!strcmp(args, "sp0") || !strcmp(args, "sp1"))) s_sprite_on = args[2] == '1';
     if (args && !strcmp(args, "sdie")) { /* debug: the last in-between's ending sprites, their anchors, what follows */

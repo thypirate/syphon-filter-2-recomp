@@ -26,6 +26,10 @@ launcher.
   shifted from the game's own frames. Seen on the ground slab at the bottom right near the start of WRECK, and in the
   side areas of the 16:9 or 21:9 picture (the top left of a HWAY cliff, the bottom right of a DARKMUSE planter). The
   in-between frames now texture these close pieces exactly as the game's frames do.
+- **MOSCOW's snow falling at 20 fps with Smooth Motion.** In MOSCOW most snowflakes moved only once every three
+  frames while MOSCOW2's fell smoothly: the game does not always send its picture in the same number of parts there,
+  and the in-between frames lost track of the flakes when the count changed. They now find each flake again, so
+  the snow falls smoothly at 60 fps.
 
 ## [0.1.0] - 2026-12-14
 
