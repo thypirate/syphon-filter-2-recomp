@@ -57,6 +57,12 @@ launcher.
   runs short of drawing memory came on far too early, and dropped back to the full models while the view was still
   as busy. It now comes on only near the real limit and keeps the simple models until there is room again, so the
   models no longer flip.
+- **WRECK's parachute jump starting too early.** The emulated CD drive moved its head across the disc in no time,
+  so the voice line at the start of WRECK (and other lines read from far away on the disc, such as COLO's) ran
+  about half a second ahead of the original, and the jump that waits for the line came early with it. A long move
+  of the head now takes about half a second, as in the Beetle PSX reference: the line ends at the same moment as
+  there, and the jump starts within about a quarter of a second of it. Level loads take a little longer in game
+  time; with fast loading on (the default) you will not notice it.
 
 ## [0.1.1] - 2026-12-14
 
