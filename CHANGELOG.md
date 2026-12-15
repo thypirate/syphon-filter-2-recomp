@@ -38,6 +38,12 @@ launcher.
   in the background and the game starts at once. Replays are unchanged: old replays still play, and new ones name
   the disc exactly as before. A quit or disc change in the first 3 seconds still waits for that read to finish, so
   the replay is saved complete.
+- **Freeze report files written after loading a savestate.** Loading a savestate could leave a large
+  `psx_freeze_dump_*.json` file (2 to 60 MB) in the game folder although nothing had frozen. A load is a short pause
+  while the game restores the scene and saves the replay it was recording (about a second when you load in the first
+  seconds after start, longer on a busy PC), and the freeze watchdog took that pause for a hang. The watchdog now
+  waits after each load until the game runs normally again. A game that really hangs after a load still gets its
+  report, after 30 seconds.
 - **Lian disappearing when the camera is pushed close to her by a wall.** With camera collision on, backing Lian
   against a wall or a tree could make her vanish completely (Airbase, after turning right at the first corridor),
   while the original camera shows her head filling the screen there. The game itself stops drawing a character
