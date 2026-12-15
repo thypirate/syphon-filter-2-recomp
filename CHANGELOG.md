@@ -44,6 +44,13 @@ launcher.
   the camera comes too close to, and the collision camera came closer than the original one. The camera now stays
   far enough out that Lian is drawn wherever the original camera draws her. With camera collision off nothing
   changes.
+- **Your character turning see-through near walls where the original shows them solid.** With camera collision
+  on, a wall behind Lian or Gabe could pull the camera close enough that the game drew them see-through for a
+  moment (Disco, the slums, Airbase), where the original camera still shows them solid. The camera now stays far
+  enough out to keep them solid wherever the original camera does, and never goes further out than the original
+  camera. Where the original shows them see-through, they still are. The price: in those moments the camera sits a
+  little further back (about 20 units, at most 40), sometimes behind the wall, where the original camera is too.
+  With camera collision off nothing changes.
 - **Distant enemies switching between their detailed and simple models.** With "Distant characters: full model"
   on, guards farther away could flip to the PS1's low-detail model and back every one to three seconds in busy
   views (Gulag, Lian hanging from the catwalk). The safety check that falls back to the simple models when a frame
