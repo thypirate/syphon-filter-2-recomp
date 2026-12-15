@@ -44,6 +44,12 @@ launcher.
   the camera comes too close to, and the collision camera came closer than the original one. The camera now stays
   far enough out that Lian is drawn wherever the original camera draws her. With camera collision off nothing
   changes.
+- **Distant enemies switching between their detailed and simple models.** With "Distant characters: full model"
+  on, guards farther away could flip to the PS1's low-detail model and back every one to three seconds in busy
+  views (Gulag, Lian hanging from the catwalk). The safety check that falls back to the simple models when a frame
+  runs short of drawing memory came on far too early, and dropped back to the full models while the view was still
+  as busy. It now comes on only near the real limit and keeps the simple models until there is room again, so the
+  models no longer flip.
 
 ## [0.1.1] - 2026-12-14
 

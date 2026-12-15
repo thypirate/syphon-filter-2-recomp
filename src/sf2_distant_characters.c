@@ -19,7 +19,8 @@
  * 0x800130D0; read at 0x8001DAD4, 0x80018910, 0x8001F81C, 0x80020E9C), so in SF2 a frame made heavier by full models
  * loses scenery polygons before it overflows. Characters come first in a frame (at the hook at least 89% of the
  * buffer was free in every test run, 10 levels), so the guard looks at the whole previous frame (track_frame_use):
- * within 16 KB of the end, distant characters keep the simpler model for a second.
+ * within 8 KB of the end, distant characters keep the simpler model for at least a second, and they get the full
+ * model back only when the frame has room for it again (see s_cost).
  *
  * Launcher: Mods > Distant Characters > Distant characters: full model (on). SF2_FULL_MODELS=0/1 overrides it for a
  * test run; debug: mod_cmd sf2_dc [reset | full0 | full1 | margin <bytes>]. */
@@ -45,9 +46,14 @@ static uint32_t s_min_room = 0xFFFFFFFFu; /* least room seen at the hook since t
  * than SF3. The COLO opening scene (parachutists) uses 89.7% without full models (95,476 of 106,440 bytes); with
  * full models its busiest frame is 100,520 at 16 KB, 100,792 at 8 KB and 103,596 with no margin, which is past the
  * scenery limit (size - 0x1000 = 102,344). Every other level stays at or below 80%, LABS2 87% with or without full
- * models. At 16 KB the simpler models stay for about a fifth of the COLO opening's vblanks. */
-static uint32_t s_margin = 0x4000u;
-#define FULL_MODEL_HOLD 60u /* vblanks the simpler models stay once the margin was crossed (no flip-flop) */
+ * models. At 16 KB the simpler models stay for about a fifth of the COLO opening's vblanks.
+ * 2026-12-15, 8 KB: at 16 KB the guard also tripped where nothing was at risk and made the models flip. GULAG, Lian
+ * hanging from the catwalk (player save, two guards at depth >= 0x400): 79.3 KB with the simpler models, 88.3-89.5 KB
+ * with the full ones, so 16 KB from the end (88,904 of 105,288) was crossed every few seconds and the guards switched
+ * between the two models every 1-3 s; the scenery limit (101,192) was 11.7 KB away. 8 KB still leaves 4 KB above
+ * the scenery limit for a frame that grows suddenly. */
+static uint32_t s_margin = 0x2000u;
+#define FULL_MODEL_HOLD 60u /* vblanks the simpler models stay at least once the margin was crossed */
 /* Bytes left in this frame's primitive buffer (base + size - work pointer, as the game computes it at 0x800148DC for
  * its own 0x1451-byte check), or 0 when the pointer is outside it. */
 static uint32_t work_room(void) {
@@ -61,10 +67,21 @@ static uint32_t work_room(void) {
  * game waits for its vsync, so the largest use seen in one buffer before the game moves to the other is that frame's
  * total. */
 static uint32_t s_fill_buf = 2, s_fill_max, s_last_use, s_peak_use, s_hold;
+/* The simpler models are in use because a frame came near the end (s_simple). Going back to the full models while
+ * the scene stays as heavy only makes the next frames cross the margin again: the 16 KB guard with a plain one-second
+ * hold switched the GULAG guards between the two models every 1-3 s. So the guard keeps what the full models cost:
+ * s_trip_use is the frame that crossed (full models), s_cost how much bigger it was than the second complete frame
+ * after it (the first one may still hold full models: characters are drawn before the vblank that saw the crossing).
+ * The full models come back once the hold is over and the last frame plus that cost stays 4 KB outside the margin
+ * (a frame's use wanders by 1.5-3 KB while the camera stands still: GULAG catwalk 79.3-80.8 KB with the simpler
+ * models, 86.9-89.8 KB with the full ones; with the cost alone the 16 KB test margin still switched 5 times in 600
+ * frames there, with the 4 KB band once). */
+static uint32_t s_simple, s_trip_use, s_simple_frames, s_cost;
+#define FULL_MODEL_BACK 0x1000u
 /* Debug statistics since the last "reset": frames seen, the largest growth of a frame's total over the one before,
  * frames within the margin of the end and frames within 5 KB of it (the world, object and subdivision renderers stop
  * at the limit gp+0x68 = buffer end - 0x1000 or - 0x400, set at 0x800130C0 / 0x800130D0; characters do not check). */
-static uint32_t s_frames, s_max_grow, s_over_margin, s_near_limit, s_hold_vbl;
+static uint32_t s_frames, s_max_grow, s_over_margin, s_near_limit, s_hold_vbl, s_switches;
 static void track_frame_use(void) {
     const uint32_t ptr = psx_mod_read_word(WORK_PTR), size = psx_mod_read_word(WORK_SIZE);
     if (!size || size > 0x100000u) return;
@@ -83,16 +100,24 @@ static void track_frame_use(void) {
             s_frames++;
             if (s_last_use + s_margin > size) s_over_margin++;
             if (s_last_use + 0x1400u > size) s_near_limit++;
+            if (s_simple && s_simple_frames < 2 && ++s_simple_frames == 2)
+                s_cost = s_trip_use > s_last_use ? s_trip_use - s_last_use : 0;
         }
         s_fill_buf = buf;
         s_fill_max = use;
     } else s_fill_max = use;
-    if (s_last_use + s_margin > size) s_hold = FULL_MODEL_HOLD;
-    else if (s_hold) s_hold--;
-    if (s_hold) s_hold_vbl++;
+    if (s_last_use + s_margin > size) {
+        if (!s_simple) { s_simple = 1; s_trip_use = s_last_use; s_simple_frames = s_cost = 0; s_switches++; }
+        s_hold = FULL_MODEL_HOLD;
+    } else if (s_hold) s_hold--;
+    else if (s_simple && s_simple_frames >= 2 && s_last_use + s_cost + s_margin + FULL_MODEL_BACK <= size) {
+        s_simple = 0;
+        s_switches++;
+    }
+    if (s_simple) s_hold_vbl++;
 }
 /* A loaded savestate starts a new history: the frames before it say nothing about the ones after. */
-static void forget_frame_use(void) { s_fill_buf = 2; s_fill_max = s_last_use = s_hold = 0; }
+static void forget_frame_use(void) { s_fill_buf = 2; s_fill_max = s_last_use = s_hold = s_simple = s_cost = 0; }
 static void full_model(struct CPUState* cpu, uint32_t a) { /* sw $v1,0xA8($sp): $v1 = the simpler model */
     (void)a;
     const uint32_t room = work_room(), full = psx_mod_read_word(cpu->gpr[29] + 0xA8u);
@@ -100,7 +125,7 @@ static void full_model(struct CPUState* cpu, uint32_t a) { /* sw $v1,0xA8($sp): 
     s_far_draws++;
     if (cpu->gpr[3] != full) s_far_differ++;
     if (!s_full_models) return;
-    if (room < FULL_MODEL_ROOM || s_hold) { s_low_for_room++; return; }
+    if (room < FULL_MODEL_ROOM || s_simple) { s_low_for_room++; return; }
     cpu->gpr[3] = full; /* the full model, stored at 0x80019CE4 */
     s_full_kept++;
 }
@@ -128,7 +153,7 @@ static int option_changed(const char* option_id, const char* value) {
 static int command(const char* args, char* reply, int cap) {
     if (args && !strcmp(args, "reset")) { /* restart the character counters, e.g. after a savestate load */
         s_full_kept = s_low_for_room = s_peak_use = s_far_draws = s_far_differ = 0;
-        s_frames = s_max_grow = s_over_margin = s_near_limit = s_hold_vbl = 0;
+        s_frames = s_max_grow = s_over_margin = s_near_limit = s_hold_vbl = s_switches = 0;
         s_min_room = 0xFFFFFFFFu;
     } else if (args && !strncmp(args, "full", 4)) /* "full0" / "full1": distant characters' model, for A/B runs */
         s_full_models = args[4] == '1';
@@ -138,15 +163,18 @@ static int command(const char* args, char* reply, int cap) {
      * since the reset); last_use / peak_use: bytes the last frame / the busiest frame since the reset used; hold:
      * vblanks the simpler models stay because a frame came within the margin of the end; far_draws / far_differ:
      * draws that reached the swap / of them, the ones whose simpler model is not the full one; frames, max_grow,
-     * over_margin, near_limit, hold_vbl: the frame statistics above. Measured whether or not full models are on. */
+     * over_margin, near_limit: the frame statistics above; hold_vbl: vblanks with the simpler models in use for room;
+     * simple / cost / switches: the room fallback is on / what the full models cost when it last came on / how often it
+     * came on or went off. Measured whether or not full models are on. */
     return snprintf(reply, (size_t)cap,
                     "{\"full_models\":%d,\"far_draws\":%u,\"far_differ\":%u,\"full_kept\":%u,\"low_for_room\":%u,"
                     "\"min_room\":%d,\"room\":%u,\"size\":%u,\"last_use\":%u,\"peak_use\":%u,\"hold\":%u,\"margin\":%u,"
-                    "\"frames\":%u,\"max_grow\":%u,\"over_margin\":%u,\"near_limit\":%u,\"hold_vbl\":%u}",
+                    "\"frames\":%u,\"max_grow\":%u,\"over_margin\":%u,\"near_limit\":%u,\"hold_vbl\":%u,"
+                    "\"simple\":%u,\"cost\":%u,\"switches\":%u}",
                     s_full_models, s_far_draws, s_far_differ, s_full_kept, s_low_for_room,
                     s_min_room == 0xFFFFFFFFu ? -1 : (int)s_min_room, work_room(), psx_mod_read_word(WORK_SIZE),
                     s_last_use, s_peak_use, s_hold, s_margin,
-                    s_frames, s_max_grow, s_over_margin, s_near_limit, s_hold_vbl);
+                    s_frames, s_max_grow, s_over_margin, s_near_limit, s_hold_vbl, s_simple, s_cost, s_switches);
 }
 
 #define ID "sf2.distant-characters"
