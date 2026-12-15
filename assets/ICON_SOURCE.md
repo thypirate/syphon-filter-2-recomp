@@ -1,26 +1,20 @@
 # App icon source
 
-The app icon (`psxrecomp.ico`, `psxrecomp.png`, `psxrecomp.svg`) is built from the official Syphon Filter 2 logo
-only, the same way as the Syphon Filter 3 port's icon. No cover art is used in it.
+The app icon (`psxrecomp.ico`, `psxrecomp.png`, `psxrecomp.svg`) is our own drawing. `tools/icon/emblem.py` draws it
+from plain shapes (polygons, a circle, lines and blurs); it reads no image, and no logo, cover art or other game
+artwork is used in it. The Syphon Filter 3 port's icon is drawn by the same script.
 
-- **Logo image:** <https://image.api.playstation.com/vulcan/ap/rnd/202207/2121/rBwHJ1nVBQGRqk8J0mV4F1K8.png>
-  (800x592 transparent logo PNG, the "syphon filter 2" wordmark over white ripples)
-- **Found on:** the PlayStation Store page for the Syphon Filter 2 Classics re-release,
-  <https://store.playstation.com/en-gb/concept/10004603> (the image with role LOGO)
-- **What was used:** only the chrome "2" numeral at the right of the wordmark, logo pixel region x 616-692,
-  y 230-352. It was separated from the ripples by alpha and colour (the chrome, its white outline and its dark bevel
-  are opaque and low saturation). The syringe that crosses the numeral (logo rows 261-282) was kept only inside the
-  numeral's width, x 626-685. The edge of the "r" before it was cleared.
-- **What was added:** a dark rounded-square background, a green glow behind the numeral and a thin green rim, the
-  same as the Syphon Filter 3 port's icon. None of that comes from the source image.
-- **Sizes:** the `.ico` holds 16, 24, 32, 48, 64, 128 and 256 px. The 16 and 24 px images use a bolder version of
-  the numeral so it stays readable at that size; 32 px and up use the emblem. `psxrecomp.png` (window icon and
-  AppImage icon) is the 512 px emblem; `psxrecomp.svg` wraps a 256 px emblem, since the artwork is raster. The
-  numeral is about 110 px tall in the logo, so the 512 px image is upscaled and slightly soft.
+- **Design:** a "2" in seven-segment digits, like a night-vision readout, inside a targeting reticle (a ring with
+  ticks and corner brackets), on a dark rounded square with a green glow, faint scan lines and a thin green rim.
+- **Sizes:** the `.ico` holds 16, 24, 32, 48, 64, 128 and 256 px. The 16 and 24 px images leave out the reticle and
+  use a bigger, bolder numeral so it stays readable at that size; 32 px and up use the full emblem. `psxrecomp.png`
+  (window icon and AppImage icon) is the 512 px emblem, because linuxdeploy rejects larger AppImage icons.
+  `psxrecomp.svg` wraps a 256 px emblem, since the artwork is raster.
 
-Syphon Filter and its logo are © Sony Interactive Entertainment LLC. The game was developed by Eidetic (now Bend
-Studio). This is an unofficial, noncommercial fan port with no affiliation with Sony or Bend Studio. The logo is used
-only to identify the game the port runs, and it will be removed if the rights holder asks.
+Up to v0.1.2 the icon was cut from the official Syphon Filter 2 logo. It was replaced because projects that ship
+official logos or box art, in the repository or in a release, cannot be listed on recomp catalog sites. Syphon
+Filter is © Sony Interactive Entertainment LLC; this is an unofficial, noncommercial fan port with no affiliation with
+Sony or Bend Studio.
 
 ## README screenshot
 
@@ -37,7 +31,7 @@ its own placeholder. A player can show their own cover by putting a PNG, JPG or 
 
 ## Regenerating
 
-`tools/icon/emblem.py LOGO OUTDIR` builds the 1024 px masters (`emblem_navy.png`, `emblem_small.png`) from the logo
-above (download it yourself; it is not committed), then `tools/icon/export.py NAVY_MASTER SMALL_MASTER assets
-PREVIEW.png` writes the `.ico`/`.png`/`.svg` and a preview. Run emblem.py with `uv run --with pillow python -I` and
-export.py with `uv run --with pillow --with imagequant python -I` (libimagequant shrinks the PNG and SVG).
+`tools/icon/emblem.py 2 OUTDIR` draws the 1024 px masters (`emblem_navy.png`, `emblem_small.png`), then
+`tools/icon/export.py NAVY_MASTER SMALL_MASTER assets PREVIEW.png` writes the `.ico`/`.png`/`.svg` and a preview. Run
+emblem.py with `uv run --with pillow python -I` and export.py with `uv run --with pillow --with imagequant python -I`
+(libimagequant shrinks the PNG and SVG). The output is the same on every run.

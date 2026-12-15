@@ -12,6 +12,12 @@ launcher.
 
 ## [Unreleased]
 
+### Changed
+
+- New app icon, our own drawing: a green "2" in seven-segment digits inside a targeting reticle. The old icon was cut
+  from the official Syphon Filter 2 logo; the repository and the release no longer hold any official logo or box
+  art (`assets/ICON_SOURCE.md`).
+
 ## [0.1.2] - 2026-12-15
 
 ### Fixed
