@@ -28,7 +28,7 @@
  * each rule; the constants are SF3's, unchanged.
  * Debug server: mod_cmd sf2_camera "" (state), "0"/"1"/"2" (off/on/measure only), "l" (last updates), "v", "m", "y",
  * "s"+"f<n>" (face snapshot), "t0"/"t1" (Steady), "o"/"n" (smoothing), "p<units>" (pacing), "k<units>" (nearest
- * distance), "d" / "d0" / "d1" (player kept drawn: last updates / off / on). */
+ * distance), "d" / "d0" / "d1" / "d2" (player kept: last updates / off / drawn / drawn and solid). */
 #include "cpu_state.h"
 #include "mod_plugins.h"
 #include <math.h>
@@ -198,6 +198,22 @@ static double min_dist = 48.0;
 #define HIDE_SZ 50.0      /* (3 * SZ) >> 2 < 0x25: the game does not draw the character */
 #define KEEP_DRAWN_SZ 52.0
 static int keep_drawn = 1; /* debug 'd0'/'d1', env SF2_CAMERA_KEEP_PLAYER=0 (A/B) */
+/* The same for the see-through line: where the game's own eye draws the player solid, the view stays far enough out
+ * that she stays solid (SF3 has this rule as FADE_DEPTH 96 for its line 70, sf3_camera_collision.c). Keeping her
+ * only drawn left her see-through where the original draws her solid: 700-frame wall routes, camera updates drawn
+ * see-through where the original draws solid, DISCO 14, SLUMS2 10, AIRBASE 8, TRAIN 4, AIRBASEX 2 (a wall behind her
+ * pulls the view in to 48-121 units from the game's 57-164, and the game turns her see-through below SZ 94; the
+ * renderer then sets the polygons' semi-transparency bit, 0x8001B20C). Unlike SF3, which only lets the view come
+ * nearer the wall (FADE_MARGIN 16) and lets her fade when even that is not enough, the view here stays behind the
+ * wall when it has to, as the original camera is there: the player is drawn as in the original. Where the original
+ * shows her see-through, see-through is fine and the drawn line above applies. Same bracket and easing as the drawn
+ * line. Those routes after this rule: 38 -> 0 updates (hidden 0); the view further out than before on 111 of 1460
+ * updates, by 17 units on average (at most 40), and behind a wall the collision camera used to clear on 55 of them
+ * (the original camera is behind it too). Three times the view stepped out 3-6 units for one update while the game's
+ * eye came in fast (the bracket widening as the player starts to move); no one-frame step-backs with Smooth Motion. */
+#define SOLID_SZ 94.0      /* (3 * SZ) >> 2 >= 0x46: the game draws the character solid */
+#define KEEP_SOLID_SZ 96.0 /* two units for the rounding of the eye, as KEEP_DRAWN_SZ */
+static int keep_solid = 1; /* debug 'd2' (solid) / 'd1' (drawn only, PR #46), env SF2_CAMERA_KEEP_SOLID=0 (A/B) */
 #define STEP 8.0
 #define MAX_TESTED 1024
 /* These faces are valid during actor processing. Keep their geometry until the
@@ -516,8 +532,11 @@ static volatile int snap_request;
 static Vec root_prev;
 static uint32_t root_prev_run;
 static double keep_a, keep_b; /* debug: origin SZ at the shown distance is keep_a - shown / len * keep_b (nearest) */
+static double keep_da, keep_s; /* debug: the bracket half-width and this update's origin step along the view axis */
+static double keep_need;      /* the origin SZ kept this update: KEEP_SOLID_SZ, KEEP_DRAWN_SZ or 0 (none) */
 static double keep_drawn_dist(uint32_t camera, uint32_t model, Vec ray, double len, double* sz_game) {
     *sz_game = -1;
+    keep_need = 0;
     if (!ram(model, 0x20))
         return 0;
     Vec axis = {(int16_t)psx_mod_read_half(camera + 4), (int16_t)psx_mod_read_half(camera + 10),
@@ -540,17 +559,25 @@ static double keep_drawn_dist(uint32_t camera, uint32_t model, Vec ray, double l
     const double da_now = 2 * fabs(dot(axis, step)), da = fmax(da_now, consecutive ? last_da : 0);
     last_da = da_now;
     const double a0 = dot(axis, sub(root, follow_pivot)), b = dot(axis, ray);
-    keep_a = a0 - da, keep_b = b;
+    keep_a = a0 - da, keep_b = b, keep_da = da, keep_s = dot(axis, step);
     *sz_game = a0 + da - b;
     static double last_keep;
     double keep = 0;
-    if (keep_drawn && *sz_game >= HIDE_SZ && b < -1)
-        keep = fmin(len, len * (a0 - da - KEEP_DRAWN_SZ) / b);
+    /* The line the original keeps the player above: solid when any guess of the game's eye draws her solid, else
+     * drawn when any guess draws her. */
+    keep_need = !keep_drawn || b >= -1 ? 0
+                : keep_solid && *sz_game >= SOLID_SZ ? KEEP_SOLID_SZ
+                : *sz_game >= HIDE_SZ ? KEEP_DRAWN_SZ : 0;
+    if (keep_need > 0)
+        keep = fmin(len, len * (a0 - da - keep_need) / b);
     if (consecutive && last_keep > 0)
         keep = fmax(keep, fmin(len, last_keep - KEEP_EASE));
     return last_keep = fmax(0, keep);
 }
-static int keep_ring[16][5]; /* debug 'd': [run, origin SZ at the game's eye, keep distance, shown, origin SZ there] */
+/* debug 'd': [run, origin SZ at the game's eye, keep distance, shown, origin SZ there, clear distance along the ray
+ * (wall limit), shown without the keep rule, origin SZ kept, and x10: the origin's depth in front of the pivot (a0),
+ * the ray along the view axis (b), this update's origin step along it, the bracket half-width (da)] */
+static int keep_ring[16][12];
 static void apply_camera(struct CPUState* cpu, uint32_t pc) {
     (void)pc;
     /* The camera shake pass has now finished writing the render-space eye.
@@ -806,11 +833,14 @@ static void apply_camera(struct CPUState* cpu, uint32_t pc) {
     if (min_dist > 0)
         shown = fmax(shown, fmin(len, min_dist));
     double sz_game;
-    const double keep = keep_drawn_dist(camera, model, ray, len, &sz_game);
-    shown = fmax(shown, keep); /* the player stays drawn where the game's own camera draws her */
-    keep_ring[(runs - 1) & 15][0] = (int)(runs - 1), keep_ring[(runs - 1) & 15][1] = (int)lround(sz_game);
-    keep_ring[(runs - 1) & 15][2] = (int)lround(keep), keep_ring[(runs - 1) & 15][3] = (int)lround(shown);
-    keep_ring[(runs - 1) & 15][4] = sz_game < 0 ? -1 : (int)lround(keep_a - shown / len * keep_b);
+    const double keep = keep_drawn_dist(camera, model, ray, len, &sz_game), unkept = shown;
+    shown = fmax(shown, keep); /* the player stays drawn (solid) where the game's own camera draws her so */
+    int* kr = keep_ring[(runs - 1) & 15];
+    kr[0] = (int)(runs - 1), kr[1] = (int)lround(sz_game), kr[2] = (int)lround(keep), kr[3] = (int)lround(shown);
+    kr[4] = sz_game < 0 ? -1 : (int)lround(keep_a - shown / len * keep_b);
+    kr[5] = (int)lround(limit * len), kr[6] = (int)lround(unkept), kr[7] = (int)keep_need;
+    kr[8] = (int)lround(10 * (keep_a + keep_da)), kr[9] = (int)lround(10 * keep_b), kr[10] = (int)lround(10 * keep_s);
+    kr[11] = (int)lround(10 * keep_da);
     fraction = steady ? shown / len : fmin(1, shown / len);
     trace[(runs - 1) & 15] = (Trace){runs - 1, (int)len, (int)wall, (int)shown, (int)fmin(smoothing ? ahead_hit : ahead, 9999),
                                      {(int)pred[1], (int)pred[2], (int)pred[3], (int)pred[4], (int)pred[5], (int)pred[6]},
@@ -840,17 +870,19 @@ static int command(const char* args, char* reply, int cap) {
             n += snprintf(reply + n, (size_t)(cap - n), "]");
         return n;
     }
-    /* d0/d1: keep the player drawn off/on; d: last updates [run, origin SZ at the game's eye, keep, shown, SZ there] */
+    /* d0/d1/d2: keep the player off / drawn / drawn and solid where the original draws her so; d: last updates
+     * (see keep_ring) */
     if (args && args[0] == 'd') {
-        if (args[1] == '0' || args[1] == '1') {
-            keep_drawn = args[1] == '1';
-            return snprintf(reply, (size_t)cap, "{\"keep_drawn\":%d}", keep_drawn);
+        if (args[1] >= '0' && args[1] <= '2') {
+            keep_drawn = args[1] != '0';
+            keep_solid = args[1] == '2';
+            return snprintf(reply, (size_t)cap, "{\"keep_drawn\":%d,\"keep_solid\":%d}", keep_drawn, keep_solid);
         }
         int n = snprintf(reply, (size_t)cap, "[");
         for (uint32_t r = runs > 12 ? runs - 12 : 0; r < runs && n < cap; r++) {
             const int* k = keep_ring[r & 15];
-            n += snprintf(reply + n, (size_t)(cap - n), "%s[%d,%d,%d,%d,%d]", n > 1 ? "," : "", k[0], k[1], k[2], k[3],
-                          k[4]);
+            n += snprintf(reply + n, (size_t)(cap - n), "%s[%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d]", n > 1 ? "," : "", k[0],
+                          k[1], k[2], k[3], k[4], k[5], k[6], k[7], k[8], k[9], k[10], k[11]);
         }
         if (n < cap)
             n += snprintf(reply + n, (size_t)(cap - n), "]");
@@ -963,6 +995,8 @@ static void activate(void) {
         min_dist = atof(e);
     e = getenv("SF2_CAMERA_KEEP_PLAYER"); /* 0 = the view may hide the player (A/B; see KEEP_DRAWN_SZ) */
     keep_drawn = !e || e[0] != '0';
+    e = getenv("SF2_CAMERA_KEEP_SOLID"); /* 0 = the view may turn the player see-through (A/B; see KEEP_SOLID_SZ) */
+    keep_solid = !e || e[0] != '0';
     e = getenv("SF2_CAMERA_PACE"); /* step threshold in units, 0 = no pacing (A/B) */
     if (e && *e)
         pace_rate = atof(e);
