@@ -3,12 +3,11 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 [psxrecomp](https://github.com/mstan/psxrecomp), using the fork
 [thypirate/psxrecomp](https://github.com/thypirate/psxrecomp) for this game's fixes.
 
-> [!WARNING]
-> **Work in progress.** This is an unofficial port (latest release:
-> [v0.1.1](https://github.com/thypirate/syphon-filter-2-recomp/releases/tag/v0.1.1)). Every mission loads and plays,
-> and the disc change works, but nobody has played the whole game through on it yet. You need your own copy of
-> the game (both discs), which is not included. A BIOS dump of your own console is recommended; without one the
-> free OpenBIOS is used.
+> [!NOTE]
+> Unofficial port (latest release:
+> [v0.1.2](https://github.com/thypirate/syphon-filter-2-recomp/releases/tag/v0.1.2)). The whole game loads and
+> plays on both discs, including the disc change. You need your own copy of the game (both discs), which is not
+> included. A BIOS dump of your own console is recommended; without one the free OpenBIOS is used.
 
 
 <p align="center">
@@ -19,7 +18,7 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 # Status
 
 - **Every mission loads and plays**: all 21 campaign levels, on both discs, start from the briefing and run in
-  gameplay. A full play-through by a player is still to come.
+  gameplay.
 - **Disc change**: after the last Disc 1 mission the game saves, asks for Disc 2, and goes on to the first Disc 2
   mission once you switch discs in the game menu (F10, Ctrl+L or Select+L3: choose Disc 2, then "Insert disc and
   resume").

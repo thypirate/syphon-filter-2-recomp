@@ -12,6 +12,8 @@ launcher.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-15
+
 ### Fixed
 
 - **The Windows setup copying its build tools into your user folder on every rebuild.** `SyphonFilter2.exe`'s
@@ -30,7 +32,7 @@ launcher.
   screen. They now keep each half to its own player's view. One-player pictures are unchanged.
 - **Two large freeze report files written next to the game on every start.** Each launch left two
   `psx_freeze_dump_*.json` files (about 2 MB each) in the game folder, although nothing had frozen: in its first frame
-  the game spends about 3 seconds reading the whole disc to start its replay (the Playable Replays option, on by
+  the game spent about 3 seconds reading the whole disc to start its replay (the Playable Replays option, on by
   default), and the freeze watchdog took that pause for a hang. The watchdog now waits until the game is running
   before it writes a freeze report. A game that really hangs while starting still gets its report, after 30 seconds.
 - **A 3-second pause at the start of every launch.** With Playable Replays on (the default), the first frame waited
