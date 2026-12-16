@@ -64,7 +64,9 @@
  * Links into Smooth Motion (sf2_scene.c, as SF3's sf3_near_clip.c does): size_test hands the queued source polygon
  * and its corners to sf2_scene_sub_source, and sf2_subdiv_corner_placed tells the scene which corners of a sub-quad
  * this mod placed at their projection (the in-betweens draw those there too). Both run only with near clip on.
- * Switches: SF2_NEAR_CLIP=0 off; SF2_SUBDIV_PLACE=0, SF2_SUBDIV_PARTIAL=0, SF2_SUBDIV_PLACE_MAX=<px> as in SF3.
+ * Switches: SF2_NEAR_CLIP=0 off; SF2_SUBDIV_PLACE=0, SF2_SUBDIV_PARTIAL=0, SF2_SUBDIV_PLACE_MAX=<px> as in SF3;
+ * SF2_SUBDIV_WHOLE=0 (mod_cmd "w0") splits polygons with no corner near the camera, as the game does;
+ * SF2_SUBDIV_WHOLE_CLAMPED=0 (mod_cmd "c0") splits those with a corner clamped past the screen edge.
  * Debug server: mod_cmd sf2_near "" (state and counters), "0"/"1" (off/on), "z" (zero counters), "p0/p1", "r0/r1",
  * "m<px>", "b<N>" (test runs: pause the host at vblank N); A/B switches "k0", "f0", "n0", "q0" (below). */
 #include "cpu_state.h"
@@ -84,6 +86,11 @@ static int enabled;
 /* A/B switches for test runs (mod_cmd sf2_near k0/f0/n0, or SF2_NEAR_DEBUG="k0 f0"): keep near polygons the flag-sum
  * test drops, fix facing and quad halves, keep near polygons whole. All on by default. */
 static int keep_on = 1, face_on = 1, whole_on = 1, subrec_on = 1; /* q0: no records on subdivided pieces */
+static int whole_all = 1; /* w0: split polygons with no corner near the camera, as the game does */
+/* c0: split a polygon with a corner clamped far past the screen edge (in front of the camera), as the game does.
+ * Split, its pieces come from the clamped corner and do not meet (SF1 SUBWAY: slabs of the wall beside the camera). */
+static int whole_clamped = 1;
+static uint32_t unsplit_all, unsplit_clamped;
 /* Counters (mod_cmd sf2_near). fire[] counts every call of each hook, enabled or not. */
 enum { F_POLY, F_FACING, F_LINK, F_HALVES, F_SIZE, F_NOSPLIT, F_SUBQ, F_SUBT, F_OBJ, F_COUNT };
 static uint32_t fire[F_COUNT];
@@ -321,13 +328,23 @@ static void size_test(struct CPUState* cpu, uint32_t pc) {
 
 /* 0x8001EB50 / 0x8001EB78 (beq v0,zero): v0 = 0 keeps the linked packet; otherwise it is queued for subdivision,
  * which empties it and builds the pieces from the clamped midpoints. Keep a polygon with a corner nearer than H/2
- * whole: the GPU draws it from the records and clips it at the camera plane. One only far past the screen edge is
- * still split (SF3: whole, the long Tokyo corridor painting flashed dark). */
+ * whole: the GPU draws it from the records and clips it at the camera plane. */
 static void no_split(struct CPUState* cpu, uint32_t pc) {
     (void)pc;
     fire[F_NOSPLIT]++;
-    if (enabled && whole_on && poly_valid && poly_near == 2 && cpu->gpr[2])
+    if (!enabled || !whole_on || !poly_valid || !cpu->gpr[2])
+        return;
+    if (poly_near == 2)
         cpu->gpr[2] = 0, unsplit++;
+    /* Every other polygon the size test passes is kept whole too when the GPU corrects texture perspective: the
+     * pieces' screen-midpoint corners bent and broke near walls and floors at every piece edge, and the bends moved
+     * with the camera (GULAG tile walls; SF1 SUBWAY, ported from SF1 37aed5d). The cutters (quad 0x8001F7C4, triangle
+     * 0x80020E44) run no GTE command: their only cop2 use is MAC1/MAC2 as scratch and SXY loads for the recursive
+     * size test, so a whole polygon loses no shading. size_test attached a record to every corner, so one past the
+     * GPU's size limit is drawn from its projection. A polygon with a clamped corner is kept whole too
+     * (whole_clamped): in SF3 that once made the Tokyo corridor painting flash dark, which SF1 has not shown. */
+    else if (whole_all && (!poly_clamped || whole_clamped) && gte_geometry_correction_enabled())
+        cpu->gpr[2] = 0, unsplit_all++, unsplit_clamped += (uint32_t)poly_clamped;
 }
 
 /* Object renderer (0x800188E0): RTPT at 0x80018A60, SXY0-2 stored to s3+8/+0x14/+0x20, V0-V2 still in GTE data 0-5
@@ -529,6 +546,10 @@ static int command(const char* args, char* reply, int cap) {
         subrec_on = args[1] == '1';
     if (args && args[0] == 'n' && (args[1] == '0' || args[1] == '1'))
         whole_on = args[1] == '1';
+    if (args && args[0] == 'w' && (args[1] == '0' || args[1] == '1'))
+        whole_all = args[1] == '1';
+    if (args && args[0] == 'c' && (args[1] == '0' || args[1] == '1'))
+        whole_clamped = args[1] == '1';
     if (args && args[0] == 'p' && (args[1] == '0' || args[1] == '1'))
         place_on = args[1] == '1';
     if (args && args[0] == 'r' && (args[1] == '0' || args[1] == '1'))
@@ -538,13 +559,13 @@ static int command(const char* args, char* reply, int cap) {
     return snprintf(reply, (size_t)cap,
                     "{\"enabled\":%d,\"near_clip\":%d,\"fire\":{\"poly\":%u,\"facing\":%u,\"link\":%u,\"halves\":%u,"
                     "\"size\":%u,\"nosplit\":%u,\"subq\":%u,\"subt\":%u,\"obj\":%u},\"near\":%u,\"kept\":%u,\"kept_linked\":%u,\"behind\":%u,"
-                    "\"dropped_far\":%u,\"bgez\":%u,\"refaced\":%u,\"halved\":%u,\"unsplit\":%u,\"link_native\":%u,"
+                    "\"dropped_far\":%u,\"bgez\":%u,\"refaced\":%u,\"halved\":%u,\"unsplit\":%u,\"unsplit_all\":%u,\"unsplit_clamped\":%u,\"whole_all\":%d,\"whole_clamped\":%d,\"link_native\":%u,"
                     "\"attached\":%u,\"queued_native\":%u,\"queued\":%u,\"obj_native\":%u,\"obj\":%u,\"checked\":%u,"
                     "\"mismatched\":%u,\"kx\":%.4f,\"sub\":%u,\"placed\":%u,\"far\":%u,\"subskip\":%u,\"nosrc\":%u,"
                     "\"unrec\":%u,\"place\":%d,\"partial\":%d,\"max\":%d,\"h\":%u,\"vbl\":%llu,\"keep\":%d,\"face\":%d,\"whole\":%d,\"mm_x\":%u,\"ir_clamped\":%u,\"mm_last\":[%.1f,%.1f,%.1f,%.1f,%.1f,%.0f]}",
                     enabled, psx_mod_near_clip_enabled(), fire[F_POLY], fire[F_FACING], fire[F_LINK], fire[F_HALVES],
                     fire[F_SIZE], fire[F_NOSPLIT], fire[F_SUBQ], fire[F_SUBT], fire[F_OBJ], near_polys, kept, kept_linked, behind,
-                    dropped_far, bgez, refaced, halved, unsplit, link_native, attached, queued_native, queued_attached,
+                    dropped_far, bgez, refaced, halved, unsplit, unsplit_all, unsplit_clamped, whole_all, whole_clamped, link_native, attached, queued_native, queued_attached,
                     obj_native, attached_obj, checked, mismatched, kx, sub_attached, sub_placed, sub_far, sub_skipped,
                     sub_nosrc, sub_unrec, place_on, partial_on, place_max, last_h, (unsigned long long)vbl, keep_on, face_on, whole_on, mm_x, ir_clamped, mm_last[0], mm_last[1], mm_last[2], mm_last[3], mm_last[4], mm_last[5]);
 }
@@ -552,6 +573,10 @@ static void activate(void) {
     const char* e = getenv("SF2_NEAR_CLIP");
     enabled = !e || e[0] != '0';
     psx_mod_set_near_clip(enabled);
+    const char* w = getenv("SF2_SUBDIV_WHOLE"); /* A/B: 0 = split polygons with no corner near the camera */
+    whole_all = !w || w[0] != '0';
+    const char* wc = getenv("SF2_SUBDIV_WHOLE_CLAMPED"); /* A/B: 0 = split polygons with a clamped corner */
+    whole_clamped = !wc || wc[0] != '0';
     const char* p = getenv("SF2_SUBDIV_PLACE"); /* A/B: 0 = the game's screen-space corners */
     place_on = !p || p[0] != '0';
     const char* r = getenv("SF2_SUBDIV_PARTIAL"); /* A/B: 0 = no records from a partly recorded source */
