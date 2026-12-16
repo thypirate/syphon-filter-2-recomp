@@ -1,4 +1,7 @@
 # Syphon Filter 2 Recompiled
+
+[![Listed on PlayPorted](https://playported.com/badge.svg)](https://playported.com/ports/4116-syphon-filter-2/)
+
 Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built on
 [psxrecomp](https://github.com/mstan/psxrecomp), using the fork
 [thypirate/psxrecomp](https://github.com/thypirate/psxrecomp) for this game's fixes.
