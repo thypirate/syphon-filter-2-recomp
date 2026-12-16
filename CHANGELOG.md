@@ -12,6 +12,18 @@ launcher.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Near walls and floors bending.** Walls, floors and rock close to the camera bent and broke at seams that moved
+  with the camera (GULAG tile walls, COLORADO rock and snow). The game cut each big near polygon into smaller pieces
+  with corners placed on the flat screen, and the pieces did not line up. With PGXP geometry on, these polygons are
+  now drawn whole, so their textures stay straight. Classic mode keeps the game's own cutting.
+  `SF2_SUBDIV_WHOLE=0` restores the cutting for a test run, and `SF2_SUBDIV_WHOLE_CLAMPED=0` restores it only for
+  polygons with a corner far past the screen edge.
+- **Black wedge in the Smooth Motion in-between frames.** A near wall drawn whole could leave a black wedge where it
+  meets the ceiling, in the in-between frames only. Smooth Motion took the wall's triangle for an empty one when two
+  of its corners beside the camera landed on the same screen point.
+
 ## [0.1.3] - 2026-12-15
 
 ### Changed
