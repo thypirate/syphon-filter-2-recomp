@@ -2095,11 +2095,30 @@ static int same_place(const Tri* a, const Tri* b) {
         if (a->sx[k] + a->dx != b->sx[k] + b->dx || a->sy[k] + a->dy != b->sy[k] + b->dy) return 0;
     return 1;
 }
+/* An untextured piece pairs only with one of its own shape: each edge points the same way and is at most twice as
+ * long or short (+2 px). The radar's ping square (a flat semi-transparent quad at an enemy's blip) appears new in a
+ * game frame; with look alone each of its two triangles paired with a far larger flat triangle of the radar within
+ * FIELD_MAX, and in-betweens drew a torn wedge across the radar. Same fix as SF1 (7640461, 2026-12-15). Textured
+ * pieces already match by texture coordinates. */
+static int same_shape(const Tri* a, const Tri* b) {
+    for (int k = 1; k < 3; k++) {
+        const int e[2][2] = {{a->sx[k] - a->sx[0], a->sy[k] - a->sy[0]}, {b->sx[k] - b->sx[0], b->sy[k] - b->sy[0]}};
+        for (int c = 0; c < 2; c++) {
+            const int x = e[0][c], y = e[1][c];
+            if ((x > 0) != (y > 0) || (x < 0) != (y < 0)) return 0;
+            const int ax = abs(x), ay = abs(y);
+            if (ax > 2 * ay + 2 || ay > 2 * ax + 2) return 0;
+        }
+    }
+    return 1;
+}
+static uint64_t s_shape_rejects;
 static const Tri* pair_old(const Rec* old, const Tri* t) {
     const Tri* best = NULL;
     int best_d = (int)FIELD_MAX + 1, replaced = 0;
     for (uint32_t c = 0; c < s_ncand; c++) {
         const Tri* q = &old->tris[s_cand[c]];
+        if (same_look(t, q) && t->kind == 1 && !t->textured && !same_shape(t, q)) { s_shape_rejects++; continue; }
         if (!same_look(t, q)) {
             if (t->textured && same_list(q, t) && q->kind == t->kind && q->textured && q->m.semi == t->m.semi &&
                 q->m.texpage == t->m.texpage && q->m.clut_x == t->m.clut_x && q->m.clut_y == t->m.clut_y &&
@@ -4730,6 +4749,8 @@ static int command(const char* args, char* reply, int cap) {
         s_gov.forgiven = s_gov.restores = 0;
         return o;
     }
+    if (args && !strcmp(args, "shape")) /* flat pieces refused a partner of another shape */
+        return snprintf(reply, (size_t)cap, "{\"shape_rejects\":%llu}", (unsigned long long)s_shape_rejects);
     if (args && !strncmp(args, "lc", 2) && (args[2] == '0' || args[2] == '1')) s_late_check = args[2] == '1';
     if (args && args[0] == 'f' && (args[1] == '0' || args[1] == '1') && !args[2]) s_field_on = args[1] == '1';
     if (args && args[0] == 'p' && (args[1] == '0' || args[1] == '1') && !args[2]) s_pair_on = args[1] == '1';

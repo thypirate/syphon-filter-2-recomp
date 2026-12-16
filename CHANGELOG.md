@@ -23,6 +23,9 @@ launcher.
 - **Black wedge in the Smooth Motion in-between frames.** A near wall drawn whole could leave a black wedge where it
   meets the ceiling, in the in-between frames only. Smooth Motion took the wall's triangle for an empty one when two
   of its corners beside the camera landed on the same screen point.
+- **Torn shape on the radar.** When an enemy's ping square appeared on the radar, the Smooth Motion in-between frame
+  drew a torn white shape across the radar. Smooth Motion matched the new square's triangles with much larger radar
+  triangles. A flat, untextured piece now matches only a piece of the same shape (as in SF1).
 
 ## [0.1.3] - 2026-12-15
 
