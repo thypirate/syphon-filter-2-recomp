@@ -567,7 +567,7 @@ jobs:
             gh release upload "${TAG}" dist/* --clobber
             exit 0
           fi
-          args=("${TAG}" dist/* --title "SyphonFilter2 Recompiled ${TAG}" --notes-file notes.md)
+          args=("${TAG}" dist/* --title "${TAG}" --notes-file notes.md)
           if [[ "${EVENT}" == push ]]; then
             args+=(--verify-tag)
           else
