@@ -13,8 +13,9 @@ Route (cold boot on Disc 1, SCPH-1001, muted, pads blocked, one process at a tim
 TITLE's sub-state word 0x80156BDC: 3 legal + intro movie (Cross skips it) -> 0 title "New Game" -> Cross -> 0xA
 One/Two Player -> Cross -> 0xB, where the script writes the level into the pending-level word 0x801582D4. Disc 1
 levels (0-7) then load. Disc 2 levels (8-20): pending = 8 opens the disc prompt (flags 0x8011F994 & 7 == 3), the
-real level is written while the prompt waits, and the prompt is answered with disc_select n=2 (TITLE reads the
-pending word on entry and each frame; a late first write leaves the prompt unarmed). Then the briefing (state
+real level is written while the prompt waits, and the prompt is answered with disc_select n=2. TITLE clears the
+pending word as it enters 0xB and a write even a frame or two later leaves the prompt unarmed, so the script pauses
+the guest (PSX_X_DEBUG_PAUSE=1) and steps it frame by frame into 0xB. Then the briefing (state
 0x8011EE90 = 8, level 0x8012B02C checked) -> Cross -> save on the first frame of state 0. Each save is then loaded in
 a fresh process booted on its disc: gameplay of the right level and disc (0x8011F608) for 600 frames.
 
@@ -116,7 +117,8 @@ class Game:
         (self.saves / "scph1001").mkdir(parents=True, exist_ok=True)
         for src in seed_saves or ():
             shutil.copyfile(src, self.saves / "scph1001" / Path(src).name)
-        env = {**os.environ, "PSX_DEBUG_SERVER": "1", "SDL_AUDIODRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy"}
+        env = {**os.environ, "PSX_DEBUG_SERVER": "1", "PSX_X_DEBUG_PAUSE": "1",
+               "SDL_AUDIODRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy"}
         for key in ("JOYSTICK_ALLOW_BACKGROUND_EVENTS", "XINPUT_ENABLED", "JOYSTICK_RAWINPUT", "JOYSTICK_HIDAPI",
                     "JOYSTICK_WGI", "DIRECTINPUT_ENABLED", "JOYSTICK_DIRECTINPUT", "JOYSTICK_GAMEINPUT"):
             env["SDL_" + key] = "0"
@@ -227,13 +229,30 @@ def to_players(c, log, out=None):
     log["players_frame"] = c.frame()
 
 
+def pick_level(c, level, log):
+    """One/Two Player (0xA) -> 0xB, with `level` written into the pending-level word on the frame 0xB is entered."""
+    c.ok("pause")
+    try:
+        for i in range(600):
+            if title_sub(c) == 0xB:
+                break
+            if i % 60 == 0:
+                c.call("press", buttons=CROSS, frames=8)
+            before = c.frame()
+            c.ok("step", frames=1)
+            wait_for(lambda: c.frame() > before, 10, 0.001)
+        else:
+            raise TimeoutError("TITLE did not leave One/Two Player")
+        c.ok("write_ram", addr=f"0x{PENDING:08X}", val=hex(level))  # one byte; the word's upper bytes are 0 here
+        log["pending_write_frame"] = c.frame()
+    finally:
+        c.ok("continue")
+
+
 def to_briefing(c, level, log):
     """One/Two Player -> pending level -> (disc 2 prompt) -> briefing of `level`."""
     c.ok("wtrace_arm", lo=hex(STATE), hi=hex(STATE + 4))
-    press_until(c, lambda: title_sub(c) == 0xB, 30)
-    first = 8 if level > 8 else level  # a disc 2 level first opens the prompt with level 8
-    c.ok("write_ram", addr=f"0x{PENDING:08X}", val=hex(first))  # one byte; the word's upper bytes are 0 here
-    log["pending_write_frame"] = c.frame()
+    pick_level(c, min(level, 8), log)  # a disc 2 level first opens the prompt with level 8
     if level >= 8:
         wait_for(lambda: c.word(FLAGS, 1) & 7 == 3, 60, 0.02)
         if title_sub(c) != 0xB:
