@@ -214,6 +214,9 @@ def to_players(c, log, out=None):
     """Cold boot -> title "New Game" (sub-state 0) -> One/Two Player (0xA). Saves the title on the way if asked."""
     wait_for(lambda: c.word(STATE) == 4, 180, 0.1)
     roster(c)
+    # TITLE's sub-state word is also 0 until the overlay starts the legal screen and intro movie (3), so a 0 only
+    # means the title once 3 has been seen.
+    wait_for(lambda: title_sub(c) == 3, 120, 0.01)
     press_until(c, lambda: title_sub(c) == 0, 120, every=1.5)  # skip the intro movie
     log["title_frame"] = c.frame()
     if out is not None:
