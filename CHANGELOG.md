@@ -12,6 +12,8 @@ launcher.
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-19
+
 ### Fixed
 
 - **Near walls and floors bending.** Walls, floors and rock close to the camera bent and broke at seams that moved
