@@ -8,9 +8,9 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 
 > [!NOTE]
 > Unofficial port (latest release:
-> [v0.1.3](https://github.com/thypirate/syphon-filter-2-recomp/releases/tag/v0.1.3)). The whole game loads and
-> plays on both discs, including the disc change. You need your own copy of the game (both discs), which is not
-> included. A BIOS dump of your own console is recommended; without one the free OpenBIOS is used.
+> [v0.1.3](https://github.com/thypirate/syphon-filter-2-recomp/releases/tag/v0.1.3)). **The whole game is
+> playable from start to finish**, on both discs, including the disc change. You need your own copy of the game (both
+> discs), which is not included. A BIOS dump of your own console is recommended; without one the free OpenBIOS is used.
 
 
 <p align="center">
@@ -20,8 +20,7 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 
 # Status
 
-- **Every mission loads and plays**: all 21 campaign levels, on both discs, start from the briefing and run in
-  gameplay.
+- **Playable from start to finish**: all 21 campaign levels, on both discs, from the first mission to the ending.
 - **Disc change**: after the last Disc 1 mission the game saves, asks for Disc 2, and goes on to the first Disc 2
   mission once you switch discs in the game menu (F10, Ctrl+L or Select+L3: choose Disc 2, then "Insert disc and
   resume").
