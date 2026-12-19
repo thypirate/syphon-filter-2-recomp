@@ -24,7 +24,9 @@ with side fills, camera, right-stick camera, mouse aim, performance display, two
 kits with the `SyphonFilter2.exe` setup launcher). v0.1.0, the first release, was published on
 2026-12-14 from `b99b28e`; v0.1.1 (four Smooth Motion fixes) followed the same day from `2426ea9`; v0.1.2 (ten fixes:
 Windows setup, freeze reports, camera collision, distant models, split screen, WRECK timing) was published on
-2026-12-15 from `1213f4b` (`docs/RELEASING.md`, `CHANGELOG.md`); later versions count from the newest tag. Next steps:
+2026-12-15 from `1213f4b`; v0.1.3 (the port's own app icon) followed the same day from `d690044`; v0.1.4 (near walls
+drawn whole, the black wedge and radar fixes) is the 2026-12-19 release (`docs/RELEASING.md`, `CHANGELOG.md`); later
+versions count from the newest tag. The game is playable from start to finish (owner, 2026-12-19). Next steps:
 `plan.md` (local) and the newest "Handoff" in `scratchpad.md` (local).
 
 ## Windows build (primary)
