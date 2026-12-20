@@ -39,7 +39,7 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 You set everything in the game's launcher. The defaults are the recommended setup.
 
 - **High resolution**, windowed or fullscreen.
-- **Widescreen up to 21:9** in gameplay. Menus and movies stay 4:3.
+- **Widescreen up to 21:9** in gameplay. Story movies fill the width of the screen; menus, logos and the title stay 4:3.
 - **60 fps Smooth Motion**: gameplay looks like 60 fps, while the game runs at its original speed with no extra
   input lag.
 - **Smooth graphics**: no more PS1 wobble or warped textures.
