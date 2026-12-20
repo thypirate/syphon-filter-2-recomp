@@ -77,6 +77,10 @@ done
 if compgen -G "$ROOT/psxrecomp/runtime/licenses/*" >/dev/null; then
     mkdir -p "$PKG/licenses" && cp "$ROOT"/psxrecomp/runtime/licenses/* "$PKG/licenses/"
 fi
+# The zip's root LICENSE is PSXRecomp's (the build is noncommercial); this port's own licences go next to the notices.
+mkdir -p "$PKG/licenses"
+cp "$ROOT/LICENSE" "$PKG/licenses/port-LICENSE-MIT.txt"
+cp "$ROOT/LICENSE-PolyForm.md" "$PKG/licenses/port-LICENSE-PolyForm.md"
 {
     [[ -n "${SF2_VERSION:-}" ]] && echo "SyphonFilter2 Recompiled $SF2_VERSION"
     echo "syphon-filter-2-recomp $(git -C "$ROOT" rev-parse --short HEAD)$(git -C "$ROOT" diff --quiet || echo '+local changes')"
