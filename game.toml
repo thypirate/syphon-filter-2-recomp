@@ -138,6 +138,9 @@ post_shader = "shaders/polish.pfx"
 # rebuilt with luma guidance and an edge-aware upscale. Presentation only. Display > Image filtering > Movie filtering.
 fmv_filter = "enhanced"
 fmv_chroma_smoothing = false
+# SF2's movies fill their last 8 columns with picture. The runtime blanks them by default (a guard for other games'
+# movies), which left a black strip at the right edge of a full-width movie (sf2.enhancement.widescreen movie_fit).
+depth24_trailing_margin = 0
 
 # Widescreen is selected by the sf2.enhancement.widescreen package (launcher: Mods > Widescreen > Aspect ratio);
 # 4:3 stays the original game. The GTE-activity game-mode detector keeps menus, briefings and FMV at 4:3.
