@@ -135,5 +135,6 @@ it is proven and copied here.
   to read.
 - Tag lessons for the recomp skills at the start of the line: `[skill:ps1]` (any PS1 game) or `[skill:sf]`
   (Syphon Filter engine).
-- Bump the `psxrecomp` submodule deliberately, and record why in `scratchpad.md`.
+- Bump the `psxrecomp` submodule deliberately, and record why in `scratchpad.md`. The submodule pointers are the only
+  record of the framework commits; `scripts/package_source_kit.sh` refuses a submodule checked out elsewhere.
 - Python that reads disc data runs with `-I`; extractor output goes in `analysis/`, never next to scripts.
