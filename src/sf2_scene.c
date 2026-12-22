@@ -43,7 +43,9 @@
  * are such vertices: they are projected with RTPS outside the hooked renderers (snow is a level object, its handler
  * DLF code in the heap, not in the EXE; not hooked), so they carry no tag. They follow the camera's motion in between; their own fall steps at 20 Hz.
  * Lists (SF2, every level checked with mod_cmd sf2_scene lists): 2 clears, 3 the scene (world, characters, objects,
- * shadows), 4 and 5 the HUD (lines and panels, then the font), as in SF3. The scene list is found per frame: MOSCOW
+ * shadows), 4 and 5 the HUD (lines and panels, then the font), as in SF3. With the GPU's draw time modelled, libgpu
+ * sends the HUD lists after the frame end (post_list), and the lists count 0 clear, 1 scene, 2 and 3 HUD. The scene
+ * list is found per frame: MOSCOW
  * sends one or two more lists before it in some frames, so lists are compared across frames by their place from it.
  *
  * Depth-tested polygons carry their native PGXP policy into the in-between render. The private target uses
@@ -55,7 +57,7 @@
  * Debug: mod_cmd sf2_scene [reset | r0/r1 render | w0/w1 walk | f0/f1 motion field | dark | probe X Y |
  * dump PATH N | alpha A | p0/p1 pairing | n0/n1 GPU positions | u0/u1 underlay | lists | untagged L | copies |
  * c0/c1 copy-aware textures | cp0/cp1 their early snapshot (pre_capture) | rl0/rl1 lists matched by number / from
- * the scene list (same_list) |
+ * the scene list (same_list) | pl0/pl1/post HUD lists sent after the frame end (post_list) |
  * fade0/fade1/fade screen fades (forced off / on, counters) |
  * str1/str0/str stretched in-between triangles | g0/g1/gone back faces of characters | sp0/sp1/spr effect sprites |
  * spin0/spin1/spinf0/spinf1/spinu0/spinu1/spind0/spind1/spinw0/spinw1/spin spinning parts (spin_fit), spindump GRP PATH, spinwatch GRP PATH]. */
@@ -736,6 +738,7 @@ typedef struct {
 static uint32_t presentation_mark(const Tri* t); /* the in-between's mask3d mark of t (below) */
 typedef struct {
     _Atomic uint64_t seq;      /* frame number; changes when the slot is reused */
+    _Atomic int post;          /* after-seal lists (post_list): 0 open, 1 being appended, 2 closed (in use) */
     uint32_t ntris, dropped, unsupported;
     uint32_t camera_handoff;   /* orbit handoff generation at capture */
     int16_t ax, ay;            /* the frame's buffer: draw area holding most triangles */
@@ -787,6 +790,7 @@ static int32_t sext11(uint32_t v) { return (int32_t)(v << 21) >> 21; }
 static Rec* rec_begin(void) {
     Rec* r = &s_rec[s_seq % SLOTS];
     atomic_store(&r->seq, 0); /* invalid while filling */
+    atomic_store(&r->post, 0);
     r->ntris = r->dropped = r->unsupported = 0;
     /* FrameEnd can seal this scene after input has selected the next camera. */
     r->camera_handoff = camera_handoff();
@@ -1404,6 +1408,147 @@ static struct { uint64_t lists, packets, unsupported_cmds; } s_walk;
 
 static void ev(char c, uint32_t a, uint32_t b);
 static void pre_capture(uint32_t nv0);
+/* After-seal lists (port of SF1's sf1_scene.c post_list, 2026-12-14/16). SF2 draws the scene list (3) and then the HUD
+ * (4 lines and panels, 5 the font; the in-engine cutscenes' letterbox bars too) with libgpu DrawOTag, which goes
+ * through the DMA start 0x800F2D88 when the GPU is idle and is queued by libgpu when it is still drawing. Up to
+ * framework 311715c8 the GPU drew instantly, so every list reached 0x800F2D88 before the frame end 0x8001413C. With the
+ * GPU's draw time modelled (psxrecomp c0c18ad6) the scene list keeps the GPU busy: libgpu queues the HUD lists and
+ * sends them after FrameEnd sealed the frame, into that frame's buffer (O, mod_cmd sf2_scene lists, DARKMUSE LF 300:
+ * before [2 clear, 3 scene 1258, 4 HUD 53, 5 font 20]; after [0 HUD 53 and 1 font 20 both in the other area, 4 clear,
+ * 5 scene]; the libgpu DrawSync queue 0x8013CE00 held entries pointing at 0x800F2D88 only on the new framework).
+ * Walked into the next frame's record they lay outside its area and were dropped: every in-between lacked the HUD and
+ * the letterbox bars (20 Hz flicker; HUD pairing 99.4 % -> none, 5 levels, 2026-12-22). A list that arrives after the seal can still belong to
+ * the sealed frame: it is judged by its draw area and content, not by its arrival. So the lists sent after a seal, as
+ * long as every primitive they draw is untagged and in the sealed frame's area, are appended to the sealed frame's
+ * record, numbered after its own lists; the first list that is not ends that (the next frame's clear draws in the
+ * other buffer). The provider closes a record (post = 2) before its first use, so the render thread never reads a
+ * record being appended to; a list arriving after that is kept for the next frame's stand-in only. Each sealed record
+ * starts with the previous frame's after-seal set as a stand-in (the screen shows the HUD of the frame on screen until
+ * the next one's arrives), replaced by the frame's own set once it is as complete as last time. A frame that drew
+ * lists after its scene before the seal (the GPU was idle) gets no stand-in: its own HUD is already in the record.
+ * Order on edcc0c71 (O, ev ring, AIRBASE): scene, seal, flip, HUD, font, the two in-betweens, then the next frame's two
+ * empty lists, its clear (in the other buffer: ends the set) and its scene. The empty lists are taken too (numbered,
+ * nothing moved), so the next frame's lists count from its clear; lists are compared from the scene list
+ * (same_list), so the numbers do not matter. */
+static Rec* s_post;          /* the sealed frame taking after-seal lists, or NULL */
+static uint64_t s_post_seq;  /* its frame number (a record reused since is no longer it) */
+static uint8_t s_post_list;  /* its list index of the first after-seal list */
+static uint32_t s_post_base; /* its triangle count before the stand-in (post_prefill) */
+static int s_post_swapped;   /* this frame's own lists replaced the stand-in */
+/* The last complete after-seal set (stand-in for the next frame) and the one being collected; list = relative index. */
+#define HUD_CAP 4096u
+static Tri s_hud[HUD_CAP], s_hud_next[HUD_CAP];
+static uint32_t s_nhud, s_nhud_next;
+static int16_t s_hud_ax, s_hud_ay; /* the stand-in's draw area */
+static uint8_t s_hud_lists, s_hud_next_lists, s_hud_rel;
+static struct { uint64_t lists, tris, late, ended, full, prefilled, swapped, own, copies; } s_postc;
+static int s_post_on = 1; /* debug: mod_cmd sf2_scene pl0/pl1 */
+/* The frame's after-seal lists are over (the next frame's first list of its own, or the next seal): they become the
+ * stand-in. */
+static void post_end(void) {
+    if (!s_post) return;
+    memcpy(s_hud, s_hud_next, (size_t)s_nhud_next * sizeof *s_hud);
+    s_nhud = s_nhud_next;
+    s_hud_lists = s_hud_next_lists;
+    s_hud_ax = s_post->ax;
+    s_hud_ay = s_post->ay;
+    s_post = NULL;
+}
+static void post_tri(const Rec* r, Tri* t, uint8_t rel) {
+    t->list = (uint8_t)(s_post_list + rel);
+    const int d = (int)t->list - r->main_list; /* as seal() numbers the lists (same_list) */
+    t->rlist = (int8_t)(d < -128 ? -128 : d > 127 ? 127 : d);
+}
+/* At the seal: the sealed record gets the previous frame's after-seal set as a stand-in, moved into this frame's
+ * buffer (positions are area-relative; fills address VRAM directly, so their corners move with the area). */
+static void post_prefill(Rec* r) {
+    s_post_base = r->ntris;
+    s_post_swapped = 0;
+    s_nhud_next = 0;
+    s_hud_next_lists = s_hud_rel = 0;
+    /* Lists after the scene list already in the frame (the GPU was idle): no stand-in. Any list still sent after the
+     * seal is the rest of the frame's own HUD, appended at once (no stand-in to wait on). */
+    for (uint32_t i = 0; i < r->ntris; i++)
+        if (r->tris[i].list > r->main_list && r->tris[i].ax == r->ax && r->tris[i].ay == r->ay) {
+            s_postc.own++;
+            s_post_swapped = 1;
+            return;
+        }
+    uint32_t n = s_nhud;
+    if (r->ntris + n > MAX_TRIS) { n = 0; s_postc.full++; }
+    const int ddx = r->ax - s_hud_ax, ddy = r->ay - s_hud_ay;
+    for (uint32_t i = 0; i < n; i++) {
+        Tri* t = &r->tris[r->ntris + i];
+        *t = s_hud[i];
+        if (t->kind == 4) {
+            for (int k = 0; k < 3; k++) { t->sx[k] = (int16_t)(t->sx[k] + ddx); t->sy[k] = (int16_t)(t->sy[k] + ddy); }
+            t->dx = (int16_t)-r->ax;
+            t->dy = (int16_t)-r->ay;
+        }
+        t->ax = r->ax; t->ay = r->ay;
+        post_tri(r, t, s_hud[i].list);
+    }
+    r->ntris += n;
+    if (n) s_postc.prefilled++;
+}
+/* Under the record's lock (post 1): replace the stand-in with this frame's lists collected so far, or append the
+ * newest list after a replacement. 0 when the provider already uses the record (post 2): the stand-in stays. */
+static int post_store(Rec* r, uint32_t from) {
+    int st = 0;
+    if (!atomic_compare_exchange_strong(&r->post, &st, 1)) return 0;
+    if (!s_post_swapped) { r->ntris = s_post_base; from = 0; }
+    if (r->ntris + (s_nhud_next - from) > MAX_TRIS) { atomic_store(&r->post, 0); s_postc.full++; return 0; }
+    for (uint32_t i = from; i < s_nhud_next; i++) {
+        Tri* t = &r->tris[r->ntris++];
+        *t = s_hud_next[i];
+        post_tri(r, t, s_hud_next[i].list);
+    }
+    atomic_store(&r->post, 0);
+    if (!s_post_swapped) s_postc.swapped++;
+    s_post_swapped = 1;
+    return 1;
+}
+/* 1: the list just walked (from triangle n0, copy nv0 of the walk) was taken as the sealed frame's. */
+static int post_list(uint32_t n0, uint32_t nv0) {
+    if (!s_post) return 0;
+    Rec* r = s_post;
+    if (r == s_fill || atomic_load(&r->seq) != s_post_seq) { s_post = NULL; return 0; }
+    if (!s_post_on) { post_end(); return 0; }
+    const uint32_t n = s_fill->ntris - n0;
+    for (uint32_t i = n0; i < s_fill->ntris; i++) {
+        const Tri* t = &s_fill->tris[i];
+        if (t->ax != r->ax || t->ay != r->ay || t->tok[0] || t->tok[1] || t->tok[2]) {
+            post_end();
+            s_postc.ended++;
+            return 0;
+        }
+    }
+    /* VRAM copies in the list stay in the walk's copy list (s_vcopy): the GPU runs them after the sealed frame and
+     * before every triangle of the next one, so for that frame's retarget() they precede all its triangles. AIRBASE's
+     * HUD list (0x80194D04/24) opens with a 16x32 copy into 576,384 every 20 game frames (an animated texture). The
+     * sealed frame's snapshot was taken at its seal, before the copy, which is what its scene sampled. A HUD primitive
+     * that samples the copy's destination shows its texels from before the copy in that frame's in-betweens. */
+    if (s_nvcopy != nv0) s_postc.copies++;
+    for (uint32_t c = nv0; c < s_nvcopy; c++) s_vcopy[c].at = n0;
+    const uint8_t rel = s_hud_rel;
+    if (s_hud_rel < 255) s_hud_rel++;
+    if (!n) return 1; /* an empty list: numbered, nothing to move */
+    const uint32_t from = s_nhud_next;
+    const uint32_t m = n < HUD_CAP - s_nhud_next ? n : HUD_CAP - s_nhud_next;
+    for (uint32_t i = 0; i < m; i++) {
+        s_hud_next[s_nhud_next + i] = s_fill->tris[n0 + i];
+        s_hud_next[s_nhud_next + i].list = rel;
+    }
+    s_nhud_next += m;
+    if (m < n) s_postc.full++;
+    s_hud_next_lists++;
+    s_fill->ntris = n0;
+    s_postc.lists++;
+    s_postc.tris += m;
+    /* Replace the stand-in only with a set as complete as the last one (no half HUD in an in-between). */
+    if ((s_post_swapped || s_hud_next_lists >= s_hud_lists) && !post_store(r, from)) s_postc.late++;
+    return 1;
+}
 static void ot_dma(struct CPUState* cpu, uint32_t a) {
     (void)a;
     if (!on() || !s_rec || !s_walk_on) return;
@@ -1411,7 +1556,7 @@ static void ot_dma(struct CPUState* cpu, uint32_t a) {
     if (!s_fill) s_fill = rec_begin();
     s_walk.lists++;
     sprite_bind();
-    const uint32_t nv0 = s_nvcopy;
+    const uint32_t nv0 = s_nvcopy, n0 = s_fill->ntris;
     uint32_t p = cpu->gpr[4] & 0x1FFFFCu;
     uint32_t w[256], wa[256];
     for (int guard = 0; guard < 65536 && p != 0xFFFFFCu && p < 0x200000u; guard++) {
@@ -1427,6 +1572,7 @@ static void ot_dma(struct CPUState* cpu, uint32_t a) {
         }
         p = tag & 0xFFFFFCu;
     }
+    if (post_list(n0, nv0)) { s_pkt_cur = 0; return; } /* the sealed frame's HUD, sent after its seal */
     pre_capture(nv0); /* before the list reaches the GPU: this hook runs at the DMA start */
     if (s_list_cur < 255) s_list_cur++;
     s_pkt_cur = 0;
@@ -1731,6 +1877,7 @@ static void frame_end(struct CPUState* cpu, uint32_t a) {
     (void)cpu;
     (void)a;
     if (!on() || !s_rec || !s_fill) {
+        post_end();
         s_nstage = s_nderiv = s_nsub_sources = s_sub_source = 0;
         memset(s_call_view, 0, s_call);
         s_call = 1;
@@ -1739,10 +1886,12 @@ static void frame_end(struct CPUState* cpu, uint32_t a) {
     }
     Rec* r = s_fill;
     s_fill = NULL;
+    post_end();
     ev('E', (uint32_t)s_seq, (uint32_t)(s_walk.lists - s_lists_at_seal));
     s_tm.lists[s_walk.lists - s_lists_at_seal < 7 ? s_walk.lists - s_lists_at_seal : 7]++;
     s_lists_at_seal = s_walk.lists;
     s_seal_call = s_presents;
+    s_post_list = s_list_cur; /* after-seal lists continue the sealed frame's list numbering (post_list) */
     s_list_cur = 0;
     s_pkt_cur = 0;
     s_cap.frames++;
@@ -1751,6 +1900,7 @@ static void frame_end(struct CPUState* cpu, uint32_t a) {
     r->nsub_sources = s_nsub_sources;
     memcpy(r->sub_sources, s_sub_sources, (size_t)s_nsub_sources * sizeof *s_sub_sources);
     seal(r);
+    post_prefill(r); /* the previous frame's HUD until this frame's arrives (post_list) */
     s_nstage = s_nderiv = 0;
     memset(s_call_view, 0, s_call);
     s_call = 1;
@@ -1759,6 +1909,8 @@ static void frame_end(struct CPUState* cpu, uint32_t a) {
     s_nspr_pend = 0;
     r->texture = 0;
     atomic_store(&r->seq, s_seq);
+    s_post = r; /* the HUD lists libgpu sends right after this seal belong to it (post_list) */
+    s_post_seq = s_seq;
     if (psx_presentation_gpu_snapshot_async(snapshot_ready, (void*)(uintptr_t)s_seq)) s_cap.sealed++;
     else s_cap.snap_refused++;
     s_seq++;
@@ -1783,6 +1935,7 @@ static PsxPresentationMaterial* s_out_mat;
 static int s_k, s_hold = 3, s_hold_count;
 static struct {
     uint64_t calls, repeated, rendered, wide, near, fixed, kept, paired, pair_moved, no_pair, screen2d, wrong_area, unsupported, render_failed, cut;
+    uint64_t post_busy; /* in-betweens not drawn because a record was being appended to (post_list) */
     uint64_t handoff_cuts;
     uint64_t verts, verts_lerped;
     uint64_t build_ns, gpu_ns, max_ns;
@@ -4681,6 +4834,14 @@ static int provider_draw(int x, int y, int w, int h, int crop[4]) {
         s_pv.no_pair++;
         return 0;
     }
+    /* Close both records to after-seal lists (post_list) before reading them; one being appended to right now is
+     * not drawn this time (the native frame is shown). */
+    {
+        int st = 0;
+        if (!atomic_compare_exchange_strong((_Atomic int*)&nw->post, &st, 2) && st == 1) { s_pv.post_busy++; return 0; }
+        st = 0;
+        if (!atomic_compare_exchange_strong((_Atomic int*)&old->post, &st, 2) && st == 1) { s_pv.post_busy++; return 0; }
+    }
     /* Screens without 3D (title, menus, briefings, messages): nothing to interpolate, and a redrawn in-between
      * would alternate with the game's frame (lines and blended panels rasterise slightly differently). */
     if (!nw->proj_verts || !old->proj_verts) { s_pv.screen2d++; return 0; }
@@ -4761,8 +4922,19 @@ static int command(const char* args, char* reply, int cap) {
         memset(&s_tag, 0, sizeof s_tag);
         memset(&s_fade, 0, sizeof s_fade);
         memset(&s_tm, 0, sizeof s_tm);
+        memset(&s_postc, 0, sizeof s_postc);
         s_halves_rebound = 0;
     }
+    if (args && !strncmp(args, "pl", 2) && (args[2] == '0' || args[2] == '1') && !args[3]) s_post_on = args[2] == '1';
+    if (args && !strcmp(args, "post")) /* after-seal lists (post_list) */
+        return snprintf(reply, (size_t)cap, "{\"on\":%d,\"lists\":%llu,\"tris\":%llu,\"late\":%llu,\"ended\":%llu,"
+                        "\"full\":%llu,\"busy\":%llu,\"prefilled\":%llu,\"swapped\":%llu,\"own\":%llu,"
+                        "\"copies\":%llu}", s_post_on,
+                        (unsigned long long)s_postc.lists, (unsigned long long)s_postc.tris,
+                        (unsigned long long)s_postc.late, (unsigned long long)s_postc.ended,
+                        (unsigned long long)s_postc.full, (unsigned long long)s_pv.post_busy,
+                        (unsigned long long)s_postc.prefilled, (unsigned long long)s_postc.swapped,
+                        (unsigned long long)s_postc.own, (unsigned long long)s_postc.copies);
     if (args && !strcmp(args, "ev")) {
         int o = snprintf(reply, (size_t)cap, "{\"ev\":\"");
         for (uint32_t i = s_nev > EV_CAP ? s_nev - EV_CAP : 0; i < s_nev && o < cap - 40; i++)
