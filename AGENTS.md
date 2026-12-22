@@ -8,7 +8,7 @@ current task come before both.
 
 A static-recompilation port of **Syphon Filter 2 (USA)** (two discs: SCUS-94451, SCUS-94492) on
 [PSXRecomp](https://github.com/mstan/psxrecomp) (PolyForm Noncommercial 1.0.0). The framework is the `psxrecomp/`
-submodule on the owner's fork `thypirate/psxrecomp`, branch `feat/input-schedule`. The sister project
+submodule on the owner's fork `thypirate/psxrecomp`, branch `main`. The sister project
 `thypirate/syphon-filter-3-recomp` (same Eidetic engine) is the reference for engine knowledge.
 
 `psxrecomp/AGENTS.md` belongs to the upstream framework author; its Beads database, `F:/` paths and build rules do
@@ -20,7 +20,7 @@ not apply here. The engineering rules in `psxrecomp/CLAUDE.md` do apply.
   `generated/`, `evidence/`, `analysis/`, build trees, zips. Never commit `scratchpad.md`, `plan.md`, `why.md` or
   `SKILL-FEEDBACK.md`. All are gitignored; keep it that way.
 - Never hand-edit `generated/`. Fix the recompiler or the config instead.
-- Framework fixes go only to the fork `thypirate/psxrecomp` (`feat/input-schedule`), never upstream.
+- Framework fixes go only to the fork `thypirate/psxrecomp` (`main`), never upstream.
 - One new branch per task, from `main`. Commit only after the owner has tested and OK'd the change. Push only when
   the owner asks. Subjects `feat: …`, `fix: …`, `chore: …`.
 - Don't post issues or PRs anywhere without explicit approval.
