@@ -22,6 +22,12 @@ launcher.
 
 ### Fixed
 
+- **Distant enemies no longer stay on their simple model.** With "Distant characters: full model", the port draws
+  far enemies with their detailed model unless the frame's drawing buffer is close to full. It now measures what the
+  detailed models add to each frame instead of estimating it, so after a pause or a camera cut the detailed models
+  come back (before, they could stay simple for the rest of the session). Turning near the Colorado wreck no longer
+  lets a frame reach the buffer's scenery limit. The safety margin stays 8 KB: at 6 KB the opening camera cut and a
+  turn at the wreck reached the scenery limit.
 - **Smooth Motion keeps the HUD and the cutscene bars.** Now that the emulated graphics chip takes time to draw, the
   game sends the HUD (and the black bars of the in-engine scenes) after it has ended the frame. Smooth Motion's added
   frames left them out, so they flickered at 60 fps. The added frames now carry them, as before.
