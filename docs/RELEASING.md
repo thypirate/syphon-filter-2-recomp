@@ -145,8 +145,11 @@ it before anything is published.
 
 The Windows kit's main build path is `SyphonFilter2.exe` at its root: the framework's setup host (the runtime with no
 game C and only OpenBIOS, `-DSF2_SETUP_HOST=ON`), whose first-run wizard runs `generate` and `rebuild` with the kit's
-flavor (`codegen_setup.c`), then starts `build-release/SyphonFilter2_Recompiled.exe` and forwards there from then
+flavor, then starts `build-release/SyphonFilter2_Recompiled.exe` and forwards there from then
 on. `Build_From_Disc.cmd` is the alternative (it needs Python 3.11+, or the Python the launcher's setup installed).
+The kit's flavor is `packaging/kit/cmake_options.txt`, which the wizard (`codegen_setup.c`'s
+`rebuild_cmake_options_file`), both player scripts, the kit cache and CI pass to `rebuild --cmake-options-file`.
+`scripts/check_kit_options.py` checks that every path still gets the same options; run it after touching any of them.
 
 The framework wizard shows one row per disc only when `game.toml` already lists the set, which a fresh kit's does
 not, and it would not check Disc 2. `codegen_setup.c` adds what Syphon Filter 2 needs, without a framework change:
