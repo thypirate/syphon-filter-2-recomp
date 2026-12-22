@@ -16,7 +16,7 @@ Two goals, in order:
 SF2 uses the same Eidetic engine as Syphon Filter 3 (sister project `thypirate/syphon-filter-3-recomp`). Find SF3's
 engine sites in SF2 by byte pattern, not by address. The project layout is PSXRecomp's New Project Layout
 (scaffolded 2026-12-07): game code and config at the root, `psxrecomp/` as a root-level submodule on the user's fork
-`thypirate/psxrecomp`, branch `feat/input-schedule`, and `recomp-ui/` (the launcher) on the fork
+`thypirate/psxrecomp`, branch `main`, and `recomp-ui/` (the launcher) on the fork
 `thypirate/recomp-ui`, branch `feat/smaa`.
 
 Status: every planned feature is in `main` (the Syphon Filter 3 port's picture, Smooth Motion, widescreen up to 21:9
@@ -116,7 +116,7 @@ it is proven and copied here.
 - **Framework rules apply** (`psxrecomp/CLAUDE.md`): faithful core over per-game hacks, no printf debugging or log
   files (use the debug server), unknown is acceptable, guessing is not. `psxrecomp/AGENTS.md` (Beads, `F:/` paths)
   is the upstream author's machine setup and does not apply here. Framework fixes go only to the fork
-  `thypirate/psxrecomp` (branch `feat/input-schedule`), never upstream, never as patch files here.
+  `thypirate/psxrecomp` (branch `main`), never upstream, never as patch files here.
 - **Evidence over inference.** A finding cites an address plus a debug-server observation or a disassembly
   reference; mark each line O (observed) or I (inferred). Anything else is an open question.
 - **Branches and commits.** Every fix, feature or chore gets its own new branch from `main`. Commit only after
