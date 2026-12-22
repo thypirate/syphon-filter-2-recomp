@@ -22,6 +22,9 @@ launcher.
 
 ### Fixed
 
+- **Smooth Motion keeps the HUD and the cutscene bars.** Now that the emulated graphics chip takes time to draw, the
+  game sends the HUD (and the black bars of the in-engine scenes) after it has ended the frame. Smooth Motion's added
+  frames left them out, so they flickered at 60 fps. The added frames now carry them, as before.
 - **Right edge of the movies cut off.** The last 8 picture columns were drawn black, a guard in PSXRecomp meant for
   other games. The movies have picture there, so it now shows, at every aspect ratio.
 
