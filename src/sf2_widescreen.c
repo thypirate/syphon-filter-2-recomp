@@ -77,68 +77,17 @@ static void sf2_widen_size_left(struct CPUState* cpu, uint32_t address) {
 /* The bars beside 4:3 screens (movies, menus, briefings) in the wide view: black as on the PS1, or a dimmed
  * mirror / edge stretch / repeat of the picture (psxrecomp abf530e4c; same option as SF3). Only the bars change.
  * SF2_SIDE_FILL ("black", "mirror", "stretch", "repeat") overrides the option for a test run. */
-static void sf2_side_fill_activate(void) {
-    static const struct { const char* name; int mode; } modes[] = {
-        { "black", PSX_MOD_SIDE_FILL_BLACK }, { "mirror", PSX_MOD_SIDE_FILL_MIRROR },
-        { "stretch", PSX_MOD_SIDE_FILL_STRETCH }, { "repeat", PSX_MOD_SIDE_FILL_REPEAT },
-    };
-    char choice[16];
-    const char* fill = getenv("SF2_SIDE_FILL");
-    if (!fill || !*fill) {
-        if (!psx_mod_current_option_value("side_fill", choice, sizeof choice)) return;
-        fill = choice;
-    }
-    for (size_t i = 0; i < sizeof modes / sizeof modes[0]; i++)
-        if (strcmp(fill, modes[i].name) == 0) { (void)psx_mod_set_side_fill(modes[i].mode); return; }
-}
-
 /* The story movies are 2:1 pictures (160 of 240 lines), so the 4:3 screen they sit in leaves black bars on all four
  * sides of a wide view. "full" enlarges them to the view's width, uncropped; the 4:3 movies (logos) and the title
- * keep their size. Same option as SF3. SF2_MOVIE_FIT (full / original) overrides it for a test run. */
-static void sf2_movie_fit_activate(void) {
-    char choice[16];
-    const char* fit = getenv("SF2_MOVIE_FIT");
-    if (!fit || !*fit) {
-        if (!psx_mod_current_option_value("movie_fit", choice, sizeof choice)) return;
-        fit = choice;
-    }
-    if (strcmp(fit, "full") == 0) (void)psx_mod_set_movie_fit(PSX_MOD_MOVIE_FIT_FILL);
-}
-
+ * keep their size. Same option as SF3. SF2_MOVIE_FIT (full / original) overrides it for a test run.
+ * The framework reads all three options (psx_mod_apply_widescreen_options): 4:3 keeps the original view. Capped at
+ * 21:9, as in SF3 (9c322ce649): the bounds below follow the live margin, so the sides of a 21:9 view are drawn like
+ * the 16:9 ones; wider was not checked. Fit to window: starts at 16:9, follows the window from 4:3 up to 21:9. */
 static void sf2_widescreen_activate(void) {
-    const char* aspect = getenv("SF2_WIDESCREEN");
-    unsigned num = 0, den = 0;
-    int adaptive = 0;
-    if (aspect && strcmp(aspect, "fit") == 0) {
-        adaptive = 1;
-        num = 16u;
-        den = 9u;
-    } else if (aspect && *aspect) {
-        if (sscanf(aspect, "%u:%u", &num, &den) != 2) return;
-    } else {
-        char choice[16];
-        if (!psx_mod_current_option_value("aspect", choice, sizeof choice)) return;
-        adaptive = strcmp(choice, "fit") == 0;
-        if (adaptive) {
-            num = 16u;
-            den = 9u;
-        } else if (sscanf(choice, "%u_%u", &num, &den) != 2) {
-            return;
-        }
-    }
-    if (!num || !den) return;
-    if ((uint64_t)num * 3u == (uint64_t)den * 4u) return;   /* 4:3 is the original view */
-    /* Capped at 21:9, as in SF3 (9c322ce649): the bounds below follow the live margin, so the sides of a 21:9 view
-     * are drawn like the 16:9 ones; wider was not checked. */
-    if ((uint64_t)num * 9u > (uint64_t)den * 21u) { num = 21u; den = 9u; }
-    if (!psx_mod_set_fixed_display_aspect(num, den)) return;
-    /* Fit to window: starts at 16:9, follows the window from 4:3 up to 21:9. */
-    if (adaptive) (void)psx_mod_set_adaptive_display_aspect(21u, 9u);
+    if (!psx_mod_apply_widescreen_options("SF2_WIDESCREEN", "SF2_SIDE_FILL", "SF2_MOVIE_FIT", NULL)) return;
     /* In-engine cutscenes draw their letterbox as opaque black quads spanning the 4:3 width at the centred draw
      * offset (192,120); widen them over the revealed margins. */
     psx_mod_set_widescreen_band_extension(1);
-    sf2_side_fill_activate();
-    sf2_movie_fit_activate();
 }
 
 PSX_MOD_CONSTRUCTOR(sf2_register_widescreen) {
