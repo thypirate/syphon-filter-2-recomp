@@ -15,7 +15,7 @@
     }
   ],
   "start": {
-    "program": ["SyphonFilter2.exe", "build-release/play.sh"],
+    "program": ["SyphonFilter2.exe", "play.sh"],
     "args": ["--disc", "{input:game}"]
   },
   "saves": ["{install}/saves/*.mcd"]
