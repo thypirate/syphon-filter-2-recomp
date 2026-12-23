@@ -146,4 +146,11 @@ it is proven and copied here.
   (Syphon Filter engine).
 - Bump the `psxrecomp` submodule deliberately, and record why in `scratchpad.md`. The submodule pointers are the only
   record of the framework commits; `scripts/package_source_kit.sh` refuses a submodule checked out elsewhere.
+- `port-common/` is a submodule on `thypirate/psx-port-common` (MIT, branch `main`): the post-effect presets
+  (`shaders/*.pfx`, `*.glsl`) shared by the SF1-3 and Porsche ports. The game reads `shaders/` in its game root (this
+  folder: the runtime walks up from build-*/ to the first folder with CMakeLists.txt), so every build copies the
+  shared files into `shaders/` here (untracked, in .gitignore) and next to the exe
+  (`port-common/cmake/stage_shaders.cmake`); `scripts/package_source_kit.sh` puts them in the kit's `shaders/`.
+  Change a preset in psx-port-common and bump the pointer in every port. A file of the same name committed in
+  `shaders/` (`git add -f`; none today) overrides the shared one for this game only.
 - Python that reads disc data runs with `-I`; extractor output goes in `analysis/`, never next to scripts.
