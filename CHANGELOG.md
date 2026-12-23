@@ -10,7 +10,7 @@ was v0.1.0.
 Settings written as `SF2_...=value` are environment variables for test runs. Players set the same options in the
 launcher.
 
-## [Unreleased]
+## [0.5.0] - 2026-12-23
 
 ### Added
 
