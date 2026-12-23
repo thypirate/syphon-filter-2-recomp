@@ -37,6 +37,16 @@ launcher.
   start program, `build-release/play.sh`, only exists after a build. Those kits now have `play.sh` at the top. It
   builds the game from your Disc 1 on its first start (10 to 30 minutes; keep Disc 2 in the same folder), then plays;
   later starts play at once.
+- **No more short freeze the first time new game code is compiled.** On Windows, starting the background compiler
+  could stop the game for up to a second (longer on a busy PC), and the sound could drop out, the first few times a
+  level loads after a fresh install or an update. The compiler now starts off the game's thread. (PSXRecomp update.)
+- **Sound streamed from the disc plays the way the console plays it.** The game's XA audio (what it streams from
+  the disc, as in the movies) is now resampled with the PlayStation CD controller's own filter, in place of a simpler
+  one that made it slightly louder (about 0.8 dB), duller in the highs and added faint high-pitched artefacts.
+  (PSXRecomp update.)
+- **With no pad picked in the launcher, the pad you press becomes Player 1.** On a PC with more than one pad (or with
+  Steam's virtual pad), Player 1 could get a pad that sends nothing. Now pressing a button on another connected pad
+  moves Player 1 to it. A pad picked in the launcher never moves. (PSXRecomp update.)
 
 ### Changed
 
