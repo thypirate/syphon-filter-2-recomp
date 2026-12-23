@@ -186,6 +186,11 @@ artifacts). The new tag is then the base `scripts/version.sh` counts from.
 The repository is public: a published release and its kits are visible to everyone at once. Before publishing,
 check that the CHANGELOG section reads well as release notes.
 
+If the macOS check never starts ("The job was not acquired by Runner of type hosted even after multiple attempts",
+GitHub's macOS arm64 runners are often busy), nothing is published. Run it again later, or add
+`-f skip_macos_verify=true`: the macOS kit is then built and published without its Mac test build, and the release
+notes say so. The Windows and Linux kits are still checked.
+
 Then run `check-release.yml` by hand: it does not start by itself, because a release that `release.yml` creates
 with the workflow's own token triggers no other workflow.
 
