@@ -10,6 +10,14 @@ was v0.1.0.
 Settings written as `SF2_...=value` are environment variables for test runs. Players set the same options in the
 launcher.
 
+## [Unreleased]
+
+### Fixed
+
+- **Where saves live.** `BUILD_FROM_DISC.txt` and the last line `build_from_disc.sh` prints said saves live in
+  `build-release/`. Memory cards and save states are in `saves/` at the top of the kit; `build-release/` holds the
+  settings.
+
 ## [0.5.0] - 2026-12-23
 
 ### Added
