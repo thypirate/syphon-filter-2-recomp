@@ -149,7 +149,9 @@ flavor, then starts `build-release/SyphonFilter2_Recompiled.exe` and forwards th
 on. `Build_From_Disc.cmd` is the alternative (it needs Python 3.11+, or the Python the launcher's setup installed).
 The kit's flavor is `packaging/kit/cmake_options.txt`, which the wizard (`codegen_setup.c`'s
 `rebuild_cmake_options_file`), both player scripts, the kit cache and CI pass to `rebuild --cmake-options-file`.
-`scripts/check_kit_options.py` checks that every path still gets the same options; run it after touching any of them.
+Its Windows-only lines add link-time optimisation (`-DPSX_RUNTIME_IPO=ON`, ThinLTO cache off), which the cache reads
+too. `scripts/check_kit_options.py` checks that every path still gets the same options; run it after touching any of
+them.
 
 The framework wizard shows one row per disc only when `game.toml` already lists the set, which a fresh kit's does
 not, and it would not check Disc 2. `codegen_setup.c` adds what Syphon Filter 2 needs, without a framework change:

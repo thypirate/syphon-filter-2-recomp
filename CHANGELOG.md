@@ -37,9 +37,22 @@ launcher.
   start program, `build-release/play.sh`, only exists after a build. Those kits now have `play.sh` at the top. It
   builds the game from your Disc 1 on its first start (10 to 30 minutes; keep Disc 2 in the same folder), then plays;
   later starts play at once.
+- **No more short freeze the first time new game code is compiled.** On Windows, starting the background compiler
+  could stop the game for up to a second (longer on a busy PC), and the sound could drop out, the first few times a
+  level loads after a fresh install or an update. The compiler now starts off the game's thread. (PSXRecomp update.)
+- **Sound streamed from the disc plays the way the console plays it.** The game's XA audio (what it streams from
+  the disc, as in the movies) is now resampled with the PlayStation CD controller's own filter, in place of a simpler
+  one that made it slightly louder (about 0.8 dB), duller in the highs and added faint high-pitched artefacts.
+  (PSXRecomp update.)
+- **With no pad picked in the launcher, the pad you press becomes Player 1.** On a PC with more than one pad (or with
+  Steam's virtual pad), Player 1 could get a pad that sends nothing. Now pressing a button on another connected pad
+  moves Player 1 to it. A pad picked in the launcher never moves. (PSXRecomp update.)
 
 ### Changed
 
+- **Faster on Windows.** The Windows build kit now builds the game with link-time optimisation: the game's main
+  thread needs 5 to 12% less CPU time in the busiest levels, and 4 to 20% less in the slowest seconds. The pictures
+  are the same; the game file is about 1.7 MB larger. Linux and macOS builds are unchanged.
 - **The port's original code is now under the MIT License.** Files from the PSXRecomp project template stay under the
   PolyForm Noncommercial License 1.0.0 (listed in `LICENSE-PolyForm.md`), and so does PSXRecomp. The build kits and
   the game they build include PSXRecomp, so they are still for noncommercial use only.
