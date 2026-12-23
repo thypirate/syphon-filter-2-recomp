@@ -1,0 +1,22 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Syphon Filter 2 Recompiled",
+  "repo": "thypirate/syphon-filter-2-recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your Syphon Filter 2 Disc 1 (USA, SCUS-94451): pick the .cue file, with its .bin beside it, or a .chd. Keep Disc 2 in the same folder.",
+      "help": "The build checks the dump's checksum and refuses other versions. Disc 2 (SCUS-94492) is found next to Disc 1.",
+      "formats": [{ "type": "file", "extensions": ["cue", "chd"] }],
+      "check": { "ids": ["SCUS-94451"] },
+      "dumps": [{ "name": "USA Disc 1", "size": 732723264, "crc32": "92a84c22" }]
+    }
+  ],
+  "start": {
+    "program": ["SyphonFilter2.exe", "build-release/play.sh"],
+    "args": ["--disc", "{input:game}"]
+  },
+  "saves": ["{install}/saves/*.mcd"]
+}
