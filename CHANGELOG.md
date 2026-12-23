@@ -33,6 +33,10 @@ launcher.
   frames left them out, so they flickered at 60 fps. The added frames now carry them, as before.
 - **Right edge of the movies cut off.** The last 8 picture columns were drawn black, a guard in PSXRecomp meant for
   other games. The movies have picture there, so it now shows, at every aspect ratio.
+- **RecompLauncher on Linux and macOS.** The launcher could not start the game from the Linux and macOS kits: their
+  start program, `build-release/play.sh`, only exists after a build. Those kits now have `play.sh` at the top. It
+  builds the game from your Disc 1 on its first start (10 to 30 minutes; keep Disc 2 in the same folder), then plays;
+  later starts play at once.
 
 ### Changed
 
