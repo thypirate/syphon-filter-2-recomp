@@ -25,6 +25,10 @@ launcher.
   window (`--prepare`), for RecompLauncher. Test runs: injected debug input now hands Player 1 back as a neutral pad
   when it ends, so a held direction no longer carries into a savestate.
 
+- **Options are read with the framework's helpers.** The game reads its launcher options through PSXRecomp's shared
+  option helpers instead of its own copies of the same code. Every option does what it did before. For test runs,
+  `SF2_WIDESCREEN` now takes the same values as the other ports: `16_9`, `16:9`, `21_9` or `fit`.
+
 ## [0.5.0] - 2026-12-23
 
 ### Added

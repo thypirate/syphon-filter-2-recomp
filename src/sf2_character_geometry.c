@@ -166,13 +166,13 @@ static void sf2_character_geometry_apply(void) {
     psx_mod_set_precise_expand(s_char_native == 2 ? s_expand : 0.0f);
     const char* d = getenv("SF2_CHAR_DEPTH");
     s_char_depth = d ? (*d && *d != '0')
-                     : (!psx_mod_current_option_value("depth", v, sizeof v) || strcmp(v, "false") != 0);
+                     : !psx_mod_option_is("depth", "false");
     psx_mod_set_selective_depth(s_char_depth);
     /* Weld on unless the option says otherwise. PSX_PGXP_WELD (the runtime applies it after activation) wins,
      * here too so a live option change does not undo it. */
     const char* w = getenv("PSX_PGXP_WELD");
     gpu_pgxp_weld_set(w ? (*w && *w != '0')
-                        : (!psx_mod_current_option_value("weld", v, sizeof v) || strcmp(v, "false") != 0));
+                        : !psx_mod_option_is("weld", "false"));
 }
 
 static void sf2_character_geometry_activate(void) {
