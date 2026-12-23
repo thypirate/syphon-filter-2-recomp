@@ -50,6 +50,9 @@ launcher.
 
 ### Changed
 
+- **Faster on Windows.** The Windows build kit now builds the game with link-time optimisation: the game's main
+  thread needs 5 to 12% less CPU time in the busiest levels, and 4 to 20% less in the slowest seconds. The pictures
+  are the same; the game file is about 1.7 MB larger. Linux and macOS builds are unchanged.
 - **The port's original code is now under the MIT License.** Files from the PSXRecomp project template stay under the
   PolyForm Noncommercial License 1.0.0 (listed in `LICENSE-PolyForm.md`), and so does PSXRecomp. The build kits and
   the game they build include PSXRecomp, so they are still for noncommercial use only.
