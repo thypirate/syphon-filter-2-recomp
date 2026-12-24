@@ -1,0 +1,39 @@
+# Values of Syphon Filter 2 for port-common/tools/smooth_gate.py (the Smooth Motion identity gate; usage in that file).
+# Savestates: a library as scripts/make_level_saves.py writes it (saves/, disc 1: 02-09 = levels 0-7).
+# A state loads only on a build with the same recompiled code and framework; a refused state ends the gate with exit 2.
+scene = "sf2_scene"
+prefix = "SF2_"
+disc = "disc/Syphon Filter 2 (USA) (Disc 1).cue"
+state_tag = "disc1" # a dev build has no disc roster and wants untagged names
+
+[env] # Smooth Motion and the wide view as players get them; no governor: it skips in-betweens by the host's clock
+SF2_60FPS = "1"
+SF2_SMOOTH_GOVERNOR = "0"
+SF2_WIDESCREEN = "16:9"
+
+[[scenes]] # "before" skips the opening; then run, turn the camera, strafe
+name = "colorado"
+saves = "saves"
+slot = 2
+before = "30x(cross*8 none*12) none*60"
+route = "none*20 up*50 up+right*30 right*30 l1*20 up+left*30"
+
+[[scenes]]
+name = "airbase"
+saves = "saves"
+slot = 3
+before = "30x(cross*8 none*12) none*60"
+route = "none*20 up*50 up+right*30 right*30 l1*20 up+left*30"
+
+[[scenes]]
+name = "train"
+saves = "saves"
+slot = 7
+before = "30x(cross*8 none*12) none*60"
+route = "none*20 up*50 up+left*30 left*30 r1*20 up+right*30"
+
+[[scenes]] # the opening scene, with its black bars and camera cuts
+name = "airbase-opening"
+saves = "saves"
+slot = 3
+route = "none*180"

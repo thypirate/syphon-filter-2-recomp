@@ -110,6 +110,20 @@ it is proven and copied here.
   effective options drift; run it after touching any of them.
 - `scripts/`: this project's tools. `psxrecomp/tools/` has the framework's tools; use those, don't reimplement.
 
+## Smooth Motion identity gate
+
+Run it before and after a change to the Smooth Motion code that must not alter anything (about 4-5 minutes). It compares
+every picture, in-betweens included, and the guest state. Exit 0 = identical, 1 = different, 2 = incomplete, never a pass.
+`--saves` is the `scripts/make_level_saves.py` library; both builds must load those states.
+
+```sh
+python -I port-common/tools/smooth_gate.py check --values scripts/smooth_gate.toml --saves <library> \
+  --base <old build>.exe --new build-win/SyphonFilter2_Recompiled.exe --out analysis/smooth-gate/<label>
+```
+
+Run it a second time with `--env SF2_SUBDIV_WHOLE=0 --env SF2_SUBDIV_WHOLE_CLAMPED=0` to reach the polygon-splitting code.
+It does not cover compiled overlay code, the governor, Vulkan or scene functions its scenes never run.
+
 ## Rules
 
 - **Never commit** disc images, the BIOS, files extracted from the disc, runtime dumps, `generated/`,
