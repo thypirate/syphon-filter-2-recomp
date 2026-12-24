@@ -10,7 +10,7 @@
 # (HOW_TO_RUN.txt; players start the exe, no scripts), writes VERSION.txt with the source revisions,
 # rebuilds the zip and checks that the exe imports only system DLLs. Refuses an exe that links a recompiled retail
 # BIOS, a build whose bios/ holds anything but OpenBIOS, and an exe that holds bytes of the disc or a retail BIOS
-# (scripts/audit_exe.py; needs Disc 1 in disc/ and a python with numpy). Disc 1 is the disc the game C is generated
+# (port-common/tools/audit_exe.py; needs Disc 1 in disc/ and a python with numpy). Disc 1 is the disc the game C is generated
 # from; Disc 2 carries the same boot EXE.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -43,8 +43,8 @@ if [[ -n "$bad_bios" ]]; then
 fi
 
 # The exe may carry the game only as code compiled from translated C, never as the disc's own bytes (a raw EXE or
-# overlay image, a table copied verbatim) nor a retail BIOS's. scripts/audit_exe.py compares every 32-byte run of
-# the exe with the disc's data sectors and the BIOS dumps in bios/ (about a minute). It needs numpy: the venv of
+# overlay image, a table copied verbatim) nor a retail BIOS's. port-common/tools/audit_exe.py compares every
+# 32-byte run of the exe with the disc's data sectors and the BIOS dumps in bios/ (about a minute). It needs numpy: the venv of
 # this checkout, or of the main checkout when this is a worktree (publish_test_build.sh), or a python that has it.
 DISC_BIN="${SF2_DISC_BIN:-$ROOT/disc/Syphon Filter 2 (USA) (Disc 1).bin}"
 [[ -f "$DISC_BIN" ]] || { echo "refusing to package: no $DISC_BIN to audit the exe against (set SF2_DISC_BIN)" >&2; exit 1; }
@@ -57,7 +57,7 @@ done
 against=()
 while IFS= read -r -d '' f; do against+=(--against "$f"); done < <(
     find "$ROOT/bios" -maxdepth 1 -type f ! -iname openbios.bin ! -iname '*.license' -print0 2>/dev/null)
-if ! "$AUDIT_PY" -I "$ROOT/scripts/audit_exe.py" "$EXE" --disc "$DISC_BIN" "${against[@]}"; then
+if ! "$AUDIT_PY" -I "$ROOT/port-common/tools/audit_exe.py" "$EXE" --disc "$DISC_BIN" "${against[@]}"; then
     echo "refusing to package: $EXE holds bytes of the disc or a retail BIOS (listed above)." >&2
     exit 1
 fi
