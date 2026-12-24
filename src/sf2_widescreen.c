@@ -11,96 +11,46 @@
  * The rest is configuration in game.toml: [widescreen] gte_game_mode classifies 3D gameplay frames (menus,
  * briefings and FMV stay 4:3) and [widescreen.cull] slti_sites widens the character renderers' small-triangle keep
  * tests (slti at,t6,0xc3 at 0x8001B198 and 0x8001B944).
- * Each hook counts its calls (debug server: mod_counters, "sf2.widescreen.*"). */
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include "mod_plugins.h"
-#include "cpu_state.h"
-
-/* World renderer (0x8001DA48), per call: the per-vertex off-screen bound is computed from GTE H (X = H*192/38 or
+ * Each hook counts its calls (debug server: mod_counters, "sf2.widescreen.*").
+ *
+ * The code is shared by SF1, SF2 and SF3: port-common/sf-engine/sf_widescreen.c. This file holds SF2's sites.
+ *
+ * World renderer (0x8001DA48), per call: the per-vertex off-screen bound is computed from GTE H (X = H*192/38 or
  * H*a1/38, capped at 0x3FF; Y = H*120/38) and stored as one word, X in the low half, to scratchpad 0x1F8003A0 by
  * `sw t2,0x3A0(v1)` at 0x8001DBE8. Its only reader is `lh a3,0x3A0(v1)` at 0x8001E294, which flags a vertex when
  * |SX| > bound; a polygon whose vertices are all flagged is dropped (0x8001E60C). SF3 tests an immediate
- * (addiu a3,zero,0xc8); SF2 has none, so widen the stored X half by the revealed margin here, keeping the
- * game's own 0x3FF cap. Without this, polygons with every vertex in the new side area are not drawn. */
-#define SF2_VERTEX_BOUND_PC   0x8001DBE8u
-#define SF2_VERTEX_BOUND_WORD 0xAC6A03A0u   /* sw $t2, 0x3A0($v1) */
-static void sf2_widen_vertex_bound(struct CPUState* cpu, uint32_t address) {
-    (void)address;
-    uint32_t t2 = cpu->gpr[10];
-    uint32_t x = (t2 & 0xFFFFu) + (uint32_t)psx_mod_widescreen_x_margin();
-    if (x > 0x3FFu) x = 0x3FFu;
-    cpu->gpr[10] = (t2 & 0xFFFF0000u) | x;
-    psx_mod_counter_add("sf2.widescreen.vertex_bound", 1);
-}
+ * (addiu a3,zero,0xc8); SF2 has none, so the stored X half is widened by the revealed margin, keeping the game's
+ * own 0x3FF cap.
+ * Per-cell test: $a1 comes from `mflo $a1` at 0x8001DC20 (H and the caller's size). SF3: 0x8001E254, same word.
+ * Three copies of the object/section origin test (0x8001AA5C, 0x80018868, 0x80099EF0): RTPS the origin, keep it
+ * while 0 < SZ <= $a0 and |SX| < $a1, where $a1 is the caller's half-width (200, 240, 205, 400, 140, 150...); the
+ * hook is on the compare (sub $t2,$t2,$a1).
+ * Size test of a big polygon (0x8001F498, called from the world renderer at 0x8001EB48 and the subdividers):
+ * t6 = min SX - 192 (bgtz at 0x8001F600) or max SX + 192 (bltz at 0x8001F608) (SF3: Tokyo hotel wedge).
+ * Side fill: psxrecomp abf530e4c (same option as SF3). 21:9 cap as in SF3 (9c322ce649). The letterbox quads sit at
+ * the centred draw offset (192,120). */
+#include "mod_plugins.h"
+#include "sf_widescreen.h"
 
-/* Per-cell test: the renderer projects each cell's bounding corners and skips the cell when every corner in depth
- * range lies beyond |SX| > $a1 on the same side. $a1 comes from `mflo $a1` at 0x8001DC20 (H and the caller's size),
- * so it is widened right before the next instruction by the margin. Without this, wall cells whose corners all sit
- * in the new side area are not drawn (black wedges). SF3: 0x8001E254, same word. */
-#define SF2_CELL_BOUND_PC   0x8001DC24u
-#define SF2_CELL_BOUND_WORD 0x3C028012u   /* lui $v0, 0x8012 */
-static void sf2_widen_a1(struct CPUState* cpu, uint32_t address) {
-    cpu->gpr[5] += (uint32_t)psx_mod_widescreen_x_margin();
-    psx_mod_counter_add(address == SF2_CELL_BOUND_PC ? "sf2.widescreen.cell_bound" : "sf2.widescreen.origin_test", 1);
-}
+static const uint32_t k_origin_test_pcs[] = { 0x8001AAB4u, 0x800188C0u, 0x80099F48u };
 
-/* Three copies of the object/section origin test (0x8001AA5C, 0x80018868, 0x80099EF0): RTPS the origin, keep it
- * while 0 < SZ <= $a0 and |SX| < $a1, where $a1 is the caller's half-width (200, 240, 205, 400, 140, 150...). Hook
- * the compare (sub $t2,$t2,$a1) so every caller, including computed ones, gets the revealed margin. $a1 is an
- * argument register, so the caller does not rely on it afterwards. Without this, objects and characters whose
- * origin sits in the new side area are not drawn. */
-#define SF2_ORIGIN_TEST_WORD 0x01455022u   /* sub $t2, $t2, $a1 */
-static const uint32_t sf2_origin_test_pcs[] = { 0x8001AAB4u, 0x800188C0u, 0x80099F48u };
+static const sf_widescreen_config k_sf2_widescreen = {
+    .id = "sf2.widescreen",
+    .counter_prefix = "sf2.widescreen",
+    .env_aspect = "SF2_WIDESCREEN",
+    .env_side_fill = "SF2_SIDE_FILL",
+    .env_movie_fit = "SF2_MOVIE_FIT",
+    .vertex_bound = {0x8001DBE8u, 0xAC6A03A0u},   /* sw $t2, 0x3A0($v1) */
+    .vertex_bound_reg = 10,                       /* $t2 */
+    .vertex_bound_cap = 0x3FFu,
+    .cell_bound = {0x8001DC24u, 0x3C028012u},     /* lui $v0, 0x8012 */
+    .half_width_reg = 5,                          /* $a1 */
+    .size_right = {0x8001F600u, 0x1DC00009u},     /* bgtz $t6, +9 */
+    .size_left = {0x8001F608u, 0x05C00007u},      /* bltz $t6, +7 */
+    .size_reg = 14,                               /* $t6 */
+    .origin_test_pcs = k_origin_test_pcs,
+    .origin_test_count = sizeof k_origin_test_pcs / sizeof k_origin_test_pcs[0],
+    .origin_test_word = 0x01455022u,              /* sub $t2, $t2, $a1 */
+};
 
-/* Size test of a big polygon (0x8001F498, called from the world renderer at 0x8001EB48 and the subdividers):
- * t6 = min SX - 192 (bgtz at 0x8001F600) or max SX + 192 (bltz at 0x8001F608) takes a polygon entirely beyond the
- * 4:3 edge as off screen and leaves it whole. In the revealed margin that polygon is on screen, and left whole a
- * near wall piece there shows as a black wedge (SF3: Tokyo hotel). Move both bounds out by the margin, so it is
- * subdivided as it would be on the 4:3 screen. */
-#define SF2_SIZE_RIGHT_PC   0x8001F600u
-#define SF2_SIZE_RIGHT_WORD 0x1DC00009u   /* bgtz $t6, +9 */
-#define SF2_SIZE_LEFT_PC    0x8001F608u
-#define SF2_SIZE_LEFT_WORD  0x05C00007u   /* bltz $t6, +7 */
-static void sf2_widen_size_right(struct CPUState* cpu, uint32_t address) {
-    (void)address;
-    cpu->gpr[14] -= (uint32_t)psx_mod_widescreen_x_margin();
-    psx_mod_counter_add("sf2.widescreen.size_right", 1);
-}
-static void sf2_widen_size_left(struct CPUState* cpu, uint32_t address) {
-    (void)address;
-    cpu->gpr[14] += (uint32_t)psx_mod_widescreen_x_margin();
-    psx_mod_counter_add("sf2.widescreen.size_left", 1);
-}
-
-/* The bars beside 4:3 screens (movies, menus, briefings) in the wide view: black as on the PS1, or a dimmed
- * mirror / edge stretch / repeat of the picture (psxrecomp abf530e4c; same option as SF3). Only the bars change.
- * SF2_SIDE_FILL ("black", "mirror", "stretch", "repeat") overrides the option for a test run. */
-/* The story movies are 2:1 pictures (160 of 240 lines), so the 4:3 screen they sit in leaves black bars on all four
- * sides of a wide view. "full" enlarges them to the view's width, uncropped; the 4:3 movies (logos) and the title
- * keep their size. Same option as SF3. SF2_MOVIE_FIT (full / original) overrides it for a test run.
- * The framework reads all three options (psx_mod_apply_widescreen_options): 4:3 keeps the original view. Capped at
- * 21:9, as in SF3 (9c322ce649): the bounds below follow the live margin, so the sides of a 21:9 view are drawn like
- * the 16:9 ones; wider was not checked. Fit to window: starts at 16:9, follows the window from 4:3 up to 21:9. */
-static void sf2_widescreen_activate(void) {
-    if (!psx_mod_apply_widescreen_options("SF2_WIDESCREEN", "SF2_SIDE_FILL", "SF2_MOVIE_FIT", NULL)) return;
-    /* In-engine cutscenes draw their letterbox as opaque black quads spanning the 4:3 width at the centred draw
-     * offset (192,120); widen them over the revealed margins. */
-    psx_mod_set_widescreen_band_extension(1);
-}
-
-PSX_MOD_CONSTRUCTOR(sf2_register_widescreen) {
-    (void)psx_mod_register_activation_plugin("sf2.widescreen", sf2_widescreen_activate);
-    (void)psx_mod_register_instruction_plugin("sf2.widescreen", SF2_VERTEX_BOUND_PC, SF2_VERTEX_BOUND_WORD,
-                                              sf2_widen_vertex_bound);
-    (void)psx_mod_register_instruction_plugin("sf2.widescreen", SF2_CELL_BOUND_PC, SF2_CELL_BOUND_WORD,
-                                              sf2_widen_a1);
-    (void)psx_mod_register_instruction_plugin("sf2.widescreen", SF2_SIZE_RIGHT_PC, SF2_SIZE_RIGHT_WORD,
-                                              sf2_widen_size_right);
-    (void)psx_mod_register_instruction_plugin("sf2.widescreen", SF2_SIZE_LEFT_PC, SF2_SIZE_LEFT_WORD,
-                                              sf2_widen_size_left);
-    for (unsigned i = 0; i < sizeof sf2_origin_test_pcs / sizeof sf2_origin_test_pcs[0]; i++)
-        (void)psx_mod_register_instruction_plugin("sf2.widescreen", sf2_origin_test_pcs[i], SF2_ORIGIN_TEST_WORD,
-                                                  sf2_widen_a1);
-}
+PSX_MOD_CONSTRUCTOR(sf2_register_widescreen) { sf_widescreen_register(&k_sf2_widescreen); }
