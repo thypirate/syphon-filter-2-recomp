@@ -17,7 +17,7 @@ SF2 uses the same Eidetic engine as Syphon Filter 3 (sister project `thypirate/s
 engine sites in SF2 by byte pattern, not by address. The project layout is PSXRecomp's New Project Layout
 (scaffolded 2026-12-07): game code and config at the root, `psxrecomp/` as a root-level submodule on the user's fork
 `thypirate/psxrecomp`, branch `main`, and `recomp-ui/` (the launcher) on the fork
-`thypirate/recomp-ui`, branch `feat/smaa`.
+`thypirate/recomp-ui`, branch `master`.
 
 Status: every planned feature is in `main` (the Syphon Filter 3 port's picture, Smooth Motion, widescreen up to 21:9
 with side fills, camera, right-stick camera, mouse aim, performance display, two-player split screen, two-disc build
