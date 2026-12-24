@@ -40,6 +40,8 @@ launcher.
   addresses and values. The mod manifests are written from shared templates (`port-common/tools/sf_manifests.py`,
   values in `mods/preloaded/sf_engine_manifests.toml`). Every option does what it did before.
 
+- **Release kits come from the shared pipeline in psx-port-common.** The kit scripts, the player scripts (`Build_From_Disc.cmd`, `build_from_disc.sh`, `play.sh`) and the release workflow are now one shared copy; this port keeps only its values in `packaging/port.env`. The player scripts pick up fixes the other ports already had: `build_from_disc.sh` also takes `--bios=`, `--disc` and `--disc=`, and `play.sh` takes `--bios`.
+
 ## [0.5.0] - 2026-12-23
 
 ### Added
