@@ -1,0 +1,21 @@
+# Values of this port's manifests made from the shared Syphon Filter engine templates
+# (port-common/sf-engine/manifests). Each table is one module this port ships; its keys override the
+# template's defaults.toml. After a change here or in port-common, regenerate and commit the manifests:
+#   python3 port-common/tools/sf_manifests.py --port .          (--check: fail when one differs)
+
+[game]
+n = 2
+game_id = "SCUS-94451"
+author = "syphon-filter-2-recomp"
+
+[character-geometry]
+
+[distant-characters]
+
+[mouse-aim]
+
+[near-clip]
+
+[right-stick-camera]
+
+[widescreen]
