@@ -53,8 +53,8 @@
  * 4:3 and native-wide 16:9 (psx_presentation_gpu_wide_layout), with or without vsync. OpenGL only: other
  * renderers keep the native 20 fps. Launcher: Mods > Smooth Motion > Frame rate; SF2_60FPS=1 / 0 overrides it.
  * Debug: mod_cmd sf2_scene [r0/r1 render | rd0/rd1 render, then decline | gov0/gov1/gov time budget |
- * lc0/lc1 late-anchor check | p0/p1 pairing | pl0/pl1/post HUD lists sent after the frame end (post_list) |
- * ph phase timing | lists | fade0/fade1/fade screen fades (forced off / on, counters) | tz0/tz1 texture depth |
+ * lc0/lc1 late-anchor check | post HUD lists sent after the frame end (post_list) |
+ * ph phase timing | lists | fade0/fade1/fade screen fades (forced off / on, counters) |
  * sp0/sp1/spr effect sprites | sdie ending sprites | pv provider totals and timing]; no argument: status. */
 #include <math.h>
 #include <stdatomic.h>
@@ -79,7 +79,7 @@ static uint32_t camera_handoff(void) { return sf2_right_stick_camera_handoff(); 
 
 static int s_render_decline; /* debug: mod_cmd sf2_scene rd0/rd1 */
 static int s_gpu_render_on = 1; /* 0 would build each in-between but skip the presentation renderer */
-static int s_render_on = 1, s_walk_on = 1, s_field_on = 1, s_pair_on = 1; /* debug: mod_cmd sf2_scene r0/r1, p0/p1 */
+static int s_render_on = 1, s_walk_on = 1, s_field_on = 1; /* debug: mod_cmd sf2_scene r0/r1 */
 
 /* ------------------------------------------------------------------------------------------------------------ */
 /* Source tags                                                                                                   */
@@ -648,7 +648,6 @@ static uint32_t s_nhud, s_nhud_next;
 static int16_t s_hud_ax, s_hud_ay; /* the stand-in's draw area */
 static uint8_t s_hud_lists, s_hud_next_lists, s_hud_rel;
 static struct { uint64_t lists, tris, late, ended, full, prefilled, swapped, own, copies; } s_postc;
-static int s_post_on = 1; /* debug: mod_cmd sf2_scene pl0/pl1 */
 /* The frame's after-seal lists are over (the next frame's first list of its own, or the next seal): they become the
  * stand-in. */
 static void post_end(void) {
@@ -719,7 +718,6 @@ static int post_list(uint32_t n0, uint32_t nv0) {
     if (!s_post) return 0;
     Rec* r = s_post;
     if (r == s_fill || atomic_load(&r->seq) != s_post_seq) { s_post = NULL; return 0; }
-    if (!s_post_on) { post_end(); return 0; }
     const uint32_t n = s_fill->ntris - n0;
     for (uint32_t i = n0; i < s_fill->ntris; i++) {
         const Tri* t = &s_fill->tris[i];
@@ -1049,7 +1047,6 @@ static struct {
  * wall's texture slid against the game frame's on every in-between: 20 Hz wall flicker (user savestates in the
  * Senate passage and vents: 77243 / 282828 differing pixels -> 478 / 2079). s_aff_persp 0 = affine (old). */
 static int s_aff_persp = 1;
-static int s_texz_on = 1; /* the GPU's texture depth on subdivision corners (tex_scale); debug "tz0" = the mix */
 
 
 
@@ -1210,7 +1207,6 @@ static int s_spin_under = 1; /* underlay */
 static int s_spin_drop = 1; /* render_pair: untextured pieces the GPU would drop */
 static int s_spin_word = 1; /* render_pair: the game's own near-plane corners, spin_word */
 
-static int s_clip_box = 1; /* A/B: SF2_CLIP_BOX=0 cuts at the near plane only */
 static struct { uint64_t tris, out; } s_clip;
 static uint64_t s_scr_near; /* in-between triangles drawn at the GPU's positions beside the camera */
 
@@ -1660,7 +1656,7 @@ static uint32_t gone_emit(const Rec* old, const Rec* nw, uint32_t j, double alph
         PsxPresentationDrawVertex* v = &o->vertices[k];
         v->x = xa[k] + a->dx + ox;
         v->y = ya[k] + a->dy + y;
-        v->reciprocal_z = 1.0 / (p[k].z * (s_texz_on ? tex_scale(t, k) : 1.0f));
+        v->reciprocal_z = 1.0 / (p[k].z * tex_scale(t, k));
         v->depth = presentation_depth(t, k, p[k].z);
         v->uv[0] = uv[k][0];
         v->uv[1] = uv[k][1];
@@ -1752,10 +1748,8 @@ static int render_pair(const Rec* old, const Rec* nw, double frame_alpha, int x,
     const int cx0 = wide_w > 0 ? 0 : x, cx1 = wide_w > 0 ? wide_w - 1 : x + w - 1;
     memset(&s_field, 0, sizeof s_field);
     PH(0);
-    if (s_pair_on) {
-        pair_index(old);
-        line_pair(old, nw);
-    }
+    pair_index(old);
+    line_pair(old, nw);
     PH(1);
     rep_fit(old, nw);
     PH(2);
@@ -1805,7 +1799,7 @@ static int render_pair(const Rec* old, const Rec* nw, double frame_alpha, int x,
         const SubSource* source = t->sub_source && t->sub_source <= nw->nsub_sources
                                       ? &nw->sub_sources[t->sub_source - 1]
                                       : NULL;
-        const Spin* spin = s_spin_rebuild && !s_spin_hold ? spin_group(source && source->grp ? source->grp : t->grp) : NULL;
+        const Spin* spin = spin_group(source && source->grp ? source->grp : t->grp);
         const int rebuild = spin && spin->near;
         const int original = rebuild && spin_has_original(nw, t, source);
         /* Missing source geometry keeps the existing hold. A zero-area game packet can still carry a source
@@ -1997,9 +1991,8 @@ static int render_pair(const Rec* old, const Rec* nw, double frame_alpha, int x,
             }
             if ((behind && t->gpu_clip) || t->sat || spin_clip || sg) {
                 int nv = clip_near(cv, t->near_z, co);
-                if (s_clip_box)
-                    nv = clip_box(co, nv, t->dx + ox, t->dy + y, m.clip[0] - 1.0, m.clip[2] + 2.0, m.clip[1] - 1.0,
-                                  m.clip[3] + 2.0);
+                nv = clip_box(co, nv, t->dx + ox, t->dy + y, m.clip[0] - 1.0, m.clip[2] + 2.0, m.clip[1] - 1.0,
+                              m.clip[3] + 2.0);
                 s_clip.tris++;
                 for (int k = 0; k < 3; k++) {
                     if (t->tok[k]) tokened++;
@@ -2074,7 +2067,7 @@ static int render_pair(const Rec* old, const Rec* nw, double frame_alpha, int x,
                     }
                     v->x = p.x / p.z + t->dx + ox;
                     v->y = p.y / p.z + t->dy + y;
-                    v->reciprocal_z = 1.0 / (p.z * (s_texz_on ? tex_scale_pair(old, t, k, alpha) : 1.0f));
+                    v->reciprocal_z = 1.0 / (p.z * tex_scale_pair(old, t, k, alpha));
                     v->depth = presentation_depth(t, k, p.z);
                 } else {
                     /* No projection: where the GPU draws it (drawn_position); a projected corner here (the
@@ -2104,7 +2097,7 @@ static int render_pair(const Rec* old, const Rec* nw, double frame_alpha, int x,
         }
         if (s_gone_on && !screen_used && gone_turned(old, nw, t, o, how)) continue; /* faces away in between */
         int paired = 0;
-        if (s_pair_on && pairable(t) && !band) {
+        if (pairable(t) && !band) {
             const Tri* q = t->kind != 3              ? pair_old(old, t)
                            : s_line_old[i] != UINT32_MAX ? &old->tris[s_line_old[i]]
                                                          : NULL;
@@ -2405,12 +2398,10 @@ static int command(const char* args, char* reply, int cap) {
         return o;
     }
     if (!strncmp(args, "lc", 2) && (args[2] == '0' || args[2] == '1')) s_late_check = args[2] == '1';
-    if (args[0] == 'p' && (args[1] == '0' || args[1] == '1') && !args[2]) s_pair_on = args[1] == '1';
-    if (!strncmp(args, "pl", 2) && (args[2] == '0' || args[2] == '1') && !args[3]) s_post_on = args[2] == '1';
     if (!strcmp(args, "post")) /* after-seal lists (post_list) */
-        return snprintf(reply, (size_t)cap, "{\"on\":%d,\"lists\":%llu,\"tris\":%llu,\"late\":%llu,\"ended\":%llu,"
+        return snprintf(reply, (size_t)cap, "{\"on\":1,\"lists\":%llu,\"tris\":%llu,\"late\":%llu,\"ended\":%llu,"
                         "\"full\":%llu,\"busy\":%llu,\"prefilled\":%llu,\"swapped\":%llu,\"own\":%llu,"
-                        "\"copies\":%llu}", s_post_on,
+                        "\"copies\":%llu}",
                         (unsigned long long)s_postc.lists, (unsigned long long)s_postc.tris,
                         (unsigned long long)s_postc.late, (unsigned long long)s_postc.ended,
                         (unsigned long long)s_postc.full, (unsigned long long)s_pv.post_busy,
@@ -2477,10 +2468,6 @@ static int command(const char* args, char* reply, int cap) {
                         "\"unpaired\":%llu,\"last\":\"%06X->%06X\"}", s_fades, s_fade_dbg, fades_on(),
                         (unsigned long long)s_fade.overlays, (unsigned long long)s_fade.blended,
                         (unsigned long long)s_fade.unpaired, s_fade.last_old, s_fade.last_new);
-    }
-    if (!strcmp(args, "tz0") || !strcmp(args, "tz1")) {
-        s_texz_on = args[2] == '1';
-        return snprintf(reply, (size_t)cap, "{\"tz\":%d}", s_texz_on);
     }
     if (!strcmp(args, "sp0") || !strcmp(args, "sp1")) s_sprite_on = args[2] == '1';
     if (!strcmp(args, "sdie")) { /* debug: the last in-between's ending sprites, their anchors, what follows */
@@ -2575,8 +2562,6 @@ static void activate(void) {
     s_on = psx_mod_option_is("frame_rate", "smooth");
     const char* e = getenv("SF2_60FPS");
     if (e && *e) s_on = *e == '1';
-    const char* cb = getenv("SF2_CLIP_BOX");
-    if (cb && *cb) s_clip_box = *cb != '0';
     const char* gv = getenv("SF2_SMOOTH_GOVERNOR"); /* 0: draw every in-between (A/B of the time budget) */
     if (gv && *gv) s_gov_on = *gv != '0';
     if (!on()) return;
