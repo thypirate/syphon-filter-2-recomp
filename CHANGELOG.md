@@ -17,6 +17,9 @@ launcher.
 - **Where saves live.** `BUILD_FROM_DISC.txt` and the last line `build_from_disc.sh` prints said saves live in
   `build-release/`. Memory cards and save states are in `saves/` at the top of the kit; `build-release/` holds the
   settings.
+- **Thin diagonal HUD lines no longer shimmer with Smooth Motion.** At an internal resolution of 2x or more, the
+  in-between frames drew the radar's pointer line and the cross and scale of the sniper scope slightly beside where the
+  game frames have them. They now land on the same pixels.
 
 ### Changed
 

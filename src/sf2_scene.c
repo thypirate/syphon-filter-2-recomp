@@ -370,7 +370,7 @@ typedef struct {
                                 * geometry correction: the hardware's clamped division) */
     float gx[3], gy[3];        /* where the GPU draws each vertex (pre-offset screen; precise or the word) */
     float ux[3], uy[3];        /* the same before the weld */
-    uint8_t drawn;             /* bit k: gx/gy came from drawn_position (else the word, or unset for rects/fills) */
+    uint8_t drawn;             /* bit k: gx/gy from drawn_position or line (else the word, or unset for rects/fills) */
     uint8_t tracked;           /* the GPU had a PGXP position for a corner: proven 3D geometry (gpu.c
                                 * prepare_precise_triangle any_precise), which the "stable" texture filter samples */
     uint8_t band;              /* widescreen: a candidate bar/fill, widened like the native renderer (widened()) */
@@ -528,34 +528,7 @@ static void vertex(Tri* t, int k, uint32_t word, uint32_t addr, uint32_t rgb, ui
     }
 }
 
-/* A line as a 1-pixel-wide quad along its major axis, both end points included like the GPU's. */
-static void line(uint32_t p0, uint32_t p1, uint32_t c0, uint32_t c1, uint32_t cmd, int gour) {
-    const int x0 = sext11(p0), y0 = sext11(p0 >> 16), x1 = sext11(p1), y1 = sext11(p1 >> 16);
-    if (abs(x1 - x0) > 1023 || abs(y1 - y0) > 511) return; /* the GPU skips it */
-    const int xmajor = abs(x1 - x0) >= abs(y1 - y0);
-    const int ex = xmajor ? (x1 >= x0 ? 1 : -1) : 0, ey = xmajor ? 0 : (y1 >= y0 ? 1 : -1);
-    const int ax = x0 < x1 || !xmajor ? 0 : 1, ay = y0 < y1 || xmajor ? 0 : 1;
-    /* Corners: start, end (+1 along the major axis), each widened by one pixel across it. */
-    const int sx0 = x0 + (ex < 0 ? 1 : 0) - (xmajor ? 0 : 0), sy0 = y0 + (ey < 0 ? 1 : 0);
-    const int sx1 = x1 + (ex > 0 ? 1 : 0), sy1 = y1 + (ey > 0 ? 1 : 0);
-    (void)ax; (void)ay;
-    const int wx = xmajor ? 0 : 1, wy = xmajor ? 1 : 0;
-    const int qx[4] = {sx0, sx1, sx0 + wx, sx1 + wx}, qy[4] = {sy0, sy1, sy0 + wy, sy1 + wy};
-    const uint32_t qc[4] = {c0, c1, c0, c1};
-    static const int tris[2][3] = {{0, 1, 2}, {1, 2, 3}};
-    for (int q = 0; q < 2; q++) {
-        Tri* t = new_tri();
-        if (!t) return;
-        if (cmd & 2) t->m.semi = (int16_t)((s_e1 >> 5) & 3);
-        if (gour && (s_e1 & 0x200)) t->m.flags |= PSX_PRESENTATION_DITHER;
-        for (int k = 0; k < 3; k++) {
-            const int v = tris[q][k];
-            t->sx[k] = (int16_t)qx[v];
-            t->sy[k] = (int16_t)qy[v];
-            t->rgb[k] = qc[v] & 0xFFFFFFu;
-        }
-    }
-}
+#include "../port-common/smooth-motion/scene_line.h" /* line */
 
 /* Effect sprites: fire, smoke and the other particle effects. SF2 has SF3's code (SF2 addresses here; the
  * observations below are SF3's): the effect draw loop hands each particle's sprite to libgs GsSortSprite (0x800F4360,
