@@ -49,6 +49,10 @@ launcher.
   Filter 1 has the same way moved to `port-common/sf-engine/sf_smooth_scene.h`. No change in play: the compiler makes the
   same machine code for the module as before.
 
+- **Unused A/B test switches are gone from the Smooth Motion code.** They only compared a fix with the picture before it,
+  and nothing used them any more: the environment variable `SF2_CLIP_BOX` and the `sf2_scene` debug subcommands `p0/p1`,
+  `pl0/pl1` and `tz0/tz1`. No change in play: the fixes stay on, and the status reply `post` reads as before.
+
 - **No console logo in the launcher.** The launcher no longer shows the PlayStation shapes next to the game title, and
   the build kit no longer carries official box art, disc art or console logos for other consoles.
 
