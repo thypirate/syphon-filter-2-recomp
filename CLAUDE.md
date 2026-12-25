@@ -170,5 +170,7 @@ It does not cover compiled overlay code, the governor, Vulkan or scene functions
   `shaders/` (`git add -f`; none today) overrides the shared one for this game only.
   `smooth-motion/` holds the part of `src/sf2_scene.c` that is the same in every game (static functions, included by
   that file; its records, hooks, `SCENE_*` settings and the functions `scene_pair.h` declares stay there): change it
-  there and run the Smooth Motion identity gate in every port.
+  there and run the Smooth Motion identity gate in every port. `sf-engine/sf_smooth_scene.h` holds ten more functions
+  of that file that only SF1 has the same way (`polygon`, `sub_link`, `spin_fit` ...), included the same way: a change
+  there needs the gate in SF1 and SF2.
 - Python that reads disc data runs with `-I`; extractor output goes in `analysis/`, never next to scripts.
