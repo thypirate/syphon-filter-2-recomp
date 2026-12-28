@@ -14,6 +14,9 @@ launcher.
 
 ### Fixed
 
+- **Smooth Motion works again at very high resolutions.** Above 16x the original resolution, for example 4K with 2x
+  supersampling or 8K, it switched itself off without a message and the game ran at 20 fps. The in-between frames are
+  now drawn there too, as many as the graphics card has time for.
 - **Sound no longer cuts out when the PC falls slightly behind.** When drawing took a little too long (a high internal
   resolution, a slower graphics card or a busy PC), the game could run 1 to 5% slow without dropping any in-between
   frame, and the sound could cut out. It now skips an in-between frame as soon as it is one frame late, so
@@ -27,7 +30,7 @@ launcher.
 
 ### Changed
 
-- **Framework updated to PSXRecomp a200c8eac.** When the game writes the same display mode again (most games do it
+- **Framework updated to PSXRecomp 2e7536b1.** When the game writes the same display mode again (most games do it
   every frame), the renderer no longer stops to wait for the game. The setup program can build the game without a
   window (`--prepare`), for RecompLauncher. Test runs: injected debug input now hands Player 1 back as a neutral pad
   when it ends, so a held direction no longer carries into a savestate.
