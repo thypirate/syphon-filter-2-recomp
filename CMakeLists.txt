@@ -96,6 +96,7 @@ psxrecomp_add_game_runtime(psx-runtime
     # Static overlay shard built by `generate` from aot/overlays.json (static_output).
     GAME_OVERLAY_STATIC_C "${CMAKE_CURRENT_SOURCE_DIR}/generated/overlays_static.c"
     EXTRAS_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/sf2_widescreen.c"
+                   "${CMAKE_CURRENT_SOURCE_DIR}/src/sf2_game_menu.c"
                    "${CMAKE_CURRENT_SOURCE_DIR}/src/sf2_character_geometry.c"
                    "${CMAKE_CURRENT_SOURCE_DIR}/src/sf2_near_clip.c"
                    "${CMAKE_CURRENT_SOURCE_DIR}/src/sf2_scene.c"
@@ -131,3 +132,8 @@ psx_port_stage_shaders(psx-runtime)
 # here holds only this game's table (hook sites, offsets, names) and passes it to the shared module.
 include("${CMAKE_CURRENT_SOURCE_DIR}/port-common/cmake/sf_engine.cmake")
 psx_port_add_sf_engine(psx-runtime character_geometry widescreen near_clip mouse_aim right_stick_camera)
+
+# The in-game menu's drawing, shared by the Syphon Filter ports (port-common/menu, MIT; the font is Michroma, SIL OFL).
+# src/sf2_game_menu.c hands it to recomp-ui, which keeps the rows, the input and the settings.
+include("${CMAKE_CURRENT_SOURCE_DIR}/port-common/cmake/menu.cmake")
+psx_port_add_menu_look(psx-runtime syphon_filter michroma)
