@@ -41,6 +41,12 @@ launcher.
 - **Thin diagonal HUD lines no longer shimmer with Smooth Motion.** At an internal resolution of 2x or more, the
   in-between frames drew the radar's pointer line and the cross and scale of the sniper scope slightly beside where the
   game frames have them. They now land on the same pixels.
+- **No more HUD blink with Smooth Motion.** Now and then two in-between frames were drawn without the HUD: the radar,
+  the bars, the clock and messages went off for a moment. They now stay on.
+- **Radar arrows and HUD bars no longer jump between places with Smooth Motion.** When you turned round quickly, the
+  arrow in the middle of the radar and the one at its edge flew across the radar for two in-between frames, each from
+  the other's place. A new bar such as DANGER slid down from the bar above it. Such pieces now change with the game's
+  own frames.
 
 ### Changed
 
