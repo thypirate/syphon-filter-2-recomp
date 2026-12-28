@@ -14,6 +14,10 @@ launcher.
 
 ### Fixed
 
+- **Sound no longer cuts out when the PC falls slightly behind.** When drawing took a little too long (a high internal
+  resolution, a slower graphics card or a busy PC), the game could run 1 to 5% slow without dropping any in-between
+  frame, and the sound could cut out. It now skips an in-between frame as soon as it is one frame late, so
+  the game and its sound catch up.
 - **Where saves live.** `BUILD_FROM_DISC.txt` and the last line `build_from_disc.sh` prints said saves live in
   `build-release/`. Memory cards and save states are in `saves/` at the top of the kit; `build-release/` holds the
   settings.
