@@ -86,8 +86,29 @@ python -I scripts/make_level_saves.py --exe <build copy>/SyphonFilter2_Recompile
 `psx-beetle` (Beetle PSX standalone with the framework's hook patches) runs the same disc with the same JSON debug
 protocol. Beetle picks its BIOS by filename: SCPH-1001 must be copied as `analysis/oracle/bios/scph5501.bin`, or it
 silently boots OpenBIOS. Beetle ignores `quit`. Don't share input between the two processes in lockstep, and don't
-fall back to another emulator. Windows build recipe: see the "psx-beetle on Windows" note in `scratchpad.md` until
-it is proven and copied here.
+fall back to another emulator.
+
+psx-beetle on Windows (since 2026-12-28): this port has its own patched Beetle copy in
+`analysis/oracle/beetle-psx-src` (gitignored): `libretro/beetle-psx-libretro` at 5759277b plus the framework's 7
+`psxrecomp/docs/beetle_*.patch` hooks (order: `psxrecomp/docs/beetle-linux.md`). `psxrecomp/beetle-psx` is a junction to
+it (`beetle-psx` is ignored by the framework's `.gitignore`). Don't build into another port's copy. In a new checkout or
+worktree make the junction with
+`New-Item -ItemType Junction -Path psxrecomp/beetle-psx -Target <repo>/analysis/oracle/beetle-psx-src`.
+
+```bash
+source ~/.local/share/retcomm/toolchains/cmake-clang-v1/latest/env.sh
+# The library, after a change in the Beetle copy. The .dll it makes is an ar archive.
+(cd analysis/oracle/beetle-psx-src && mingw32-make platform=mingw_x86_64 STATIC_LINKING=1 HAVE_LIGHTREC=0 &&
+  cp mednafen_psx_libretro.dll libmednafen_psx.a)
+cmake -S psxrecomp/runtime -B psxrecomp/runtime/build-win-beetle -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DPSX_DEBUG_TOOLS=ON -DPSX_EXECUTION_PROFILE=ENHANCED -DBUILD_TESTING=OFF -DPSX_RECOMP_UI=OFF
+cmake --build psxrecomp/runtime/build-win-beetle --target psx-beetle
+psxrecomp/runtime/build-win-beetle/psx-beetle.exe analysis/oracle/bios/scph5501.bin \
+  --disc "disc/Syphon Filter 2 (USA) (Disc 1).cue" --port 4601
+```
+
+Run it without a window with `SDL_VIDEODRIVER=dummy` and `SDL_RENDER_DRIVER=software`, and muted with
+`SDL_AUDIO_DRIVER=dummy` and `SDL_AUDIODRIVER=dummy`. Beetle reports its frame in `ping` (no `frame` command).
 
 ## Layout
 
