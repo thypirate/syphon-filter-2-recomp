@@ -28,6 +28,18 @@ launcher.
 
 ### Fixed
 
+- **Screen flashes no longer jump between brightness levels with Smooth Motion.** The
+  in-between frames drew a flash as bright as it was one game frame earlier, so it flickered while it faded out.
+- **A bright lamp no longer flickers when the camera passes close to it with Smooth Motion.** In the opening scene of
+  AIRBASE, the in-between frames first showed the glow as large blocks and then without any glow. They now draw it as the
+  game does.
+- **The split-screen pause now fades the whole picture in widescreen.** The strips at the far left and right stayed bright
+  while the middle went dark. Each player's half now fades out to the edge of the screen.
+- **The start of a split-screen match fills the whole picture in widescreen.** The black bars at the top and bottom
+  stopped short of the left and right edges, and the first pictures had one bright and one black strip. The bars and the
+  fade now reach both edges.
+- **The radar dot no longer looks too large or flickers.** Small flat HUD rectangles now keep the size and position the
+  game gives them with PGXP on.
 - **Smooth Motion works again at very high resolutions.** Above 16x the original resolution, for example 4K with 2x
   supersampling or 8K, it switched itself off without a message and the game ran at 20 fps. The in-between frames are
   now drawn there too, as many as the graphics card has time for.
@@ -47,13 +59,19 @@ launcher.
   arrow in the middle of the radar and the one at its edge flew across the radar for two in-between frames, each from
   the other's place. A new bar such as DANGER slid down from the bar above it. Such pieces now change with the game's
   own frames.
+- **No more broken pictures at a camera cut with Smooth Motion.** When the view jumped to another camera in the same
+  place, for example after a failed mission in AIRBASE or when you skipped a level's opening scene, two in-between
+  frames showed a torn view from between the two cameras. The old view now stays until the game shows the new one.
+- **Player 2's half no longer goes black in two-player split screen with Smooth Motion.** While both players moved, the
+  right half was often black in the in-between frames, in some arenas most of the time. In heavy scenes both halves also
+  dropped to the game's 20 fps for a moment. Both halves now stay complete and smooth.
 
 ### Changed
 
 - **No folder window after a build.** When the Windows build finishes, the game's folder no longer opens in Explorer.
   The build window still shows where the game is.
 
-- **Framework updated to PSXRecomp 08520b96.** When the game writes the same display mode again (most games do it
+- **Framework updated to PSXRecomp 7f9327a2.** When the game writes the same display mode again (most games do it
   every frame), the renderer no longer stops to wait for the game. The setup program can build the game without a
   window (`--prepare`), for RecompLauncher. Test runs: injected debug input now hands Player 1 back as a neutral pad
   when it ends, so a held direction no longer carries into a savestate.
