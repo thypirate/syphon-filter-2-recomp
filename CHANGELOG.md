@@ -34,6 +34,9 @@ launcher.
   camera debug counters are no longer part of this module.
 - **The two-disc setup code is shared.** The Disc 1 and Disc 2 rows, the Disc 2 check and the recording of both discs are
   now part of the framework's setup code. Setup looks and works as before.
+- **Framework updated to PSXRecomp 12a19be4.** Reading the disc right after the game pauses it now takes as long as on
+  a console. Builds with the Vulkan renderer now follow the dithering setting there too; OpenGL draws the same picture
+  as before.
 
 ## [0.6.0] - 2026-12-29
 
