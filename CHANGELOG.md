@@ -30,6 +30,8 @@ launcher.
 
 - **Screen flashes no longer jump between brightness levels with Smooth Motion.** The
   in-between frames drew a flash as bright as it was one game frame earlier, so it flickered while it faded out.
+- **The split-screen pause now fades the whole picture in widescreen.** The strips at the far left and right stayed bright
+  while the middle went dark. Each player's half now fades out to the edge of the screen.
 - **The radar dot no longer looks too large or flickers.** Small flat HUD rectangles now keep the size and position the
   game gives them with PGXP on.
 - **Smooth Motion works again at very high resolutions.** Above 16x the original resolution, for example 4K with 2x
