@@ -16,9 +16,9 @@ project(SyphonFilter2Recomp LANGUAGES C CXX)
 # built from the recomp-ui checkout at the repo root (submodule: the fork thypirate/recomp-ui, branch master,
 # same commit as the Syphon Filter 3 port), or from -DRECOMP_UI_ROOT=<checkout>. Without one the game boots
 # straight in and settings come only from game.toml, settings.toml and env vars.
-# The wizard (WIZARD_CMAKE_BLOCK / ENABLE_SETUP_WIZARD) is the first-run disc
-# picker; releases are compiled from the committed generated/ C, so it never
-# needs to generate or rebuild anything on a player's machine.
+# The first-run disc wizard (ENABLE_SETUP_WIZARD) is only in the setup launcher (SF2_SETUP_HOST below). Releases
+# are build kits: generated/ is never committed, so the kit generates the game C from the player's own discs and
+# builds the game on the player's machine.
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/recomp-ui/recomp_ui.cmake" OR
    (RECOMP_UI_ROOT AND EXISTS "${RECOMP_UI_ROOT}/recomp_ui.cmake"))
     set(PSX_RECOMP_UI ON CACHE BOOL "Build the recomp-ui launcher" FORCE)
@@ -88,9 +88,9 @@ psxrecomp_add_game_runtime(psx-runtime
     # <build dir>/artwork/SCUS-94451/ (Disc 1) and <build dir>/artwork/SCUS-94492/ (Disc 2): build-win/ in a
     # checkout, build-release/ in a build kit.
     APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/assets/psxrecomp.ico"
-    # Committed game C (psxrecomp_cli.py generate; git add generated). Release
-    # CI configures with -DPSXRECOMP_REQUIRE_GAME_C=ON so a checkout without
-    # it fails instead of building a setup host.
+    # Game C that `psxrecomp_cli.py generate` writes from the disc (gitignored, never committed). `psxrecomp_cli.py
+    # rebuild` configures with -DPSXRECOMP_REQUIRE_GAME_C=ON, so a build without it fails instead of making a setup
+    # host.
     GEN_MARKER "generated/SCUS_944.51_dispatch.c"
     GEN_FULL_GLOB "generated/SCUS_944.51_full_*.c"
     # Static overlay shard built by `generate` from aot/overlays.json (static_output).
