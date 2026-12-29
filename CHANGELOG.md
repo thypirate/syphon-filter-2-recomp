@@ -21,6 +21,9 @@ launcher.
 - **A wall that hides the whole picture stays hidden.** The option that keeps walls beside the camera could bring back a
   wall that the game itself never draws, right in front of a scripted camera. This was seen in the first Syphon Filter
   only; none of this game's levels showed it.
+- **Letters and digits in the HUD no longer slide across their label when its text changes.** With Smooth Motion on, a
+  letter could start its move from the same letter in another word, line or digit place, so the mission clock was hard to
+  read while it slid in. A letter now moves only together with its label.
 
 ### Changed
 
