@@ -18,6 +18,15 @@ launcher.
   change discs after the last Disc 1 mission. It now looks for Disc 2 next to Disc 1, checks it and records both, as the
   setup window and `Build_From_Disc.cmd` do. A wrong Disc 2 stops the build with the reason. Without a Disc 2 it warns and
   builds with Disc 1 only.
+- **A wall that hides the whole picture stays hidden.** The option that keeps walls beside the camera could bring back a
+  wall that the game itself never draws, right in front of a scripted camera. This was seen in the first Syphon Filter
+  only; none of this game's levels showed it.
+
+### Changed
+
+- **Camera collision code is shared.** The camera wall-collision helpers now come from
+  `port-common/sf-engine/sf_camera_collision.h`; play behaviour is unchanged. Unused smoothing modes and
+  camera debug counters are no longer part of this module.
 
 ## [0.6.0] - 2026-12-29
 
