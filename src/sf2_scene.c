@@ -1427,7 +1427,49 @@ static int same_shape(const Tri* a, const Tri* b) {
  * of any shape instead; tried here, it gave the two halves of a small quad different partners and tore it. The
  * scene's own flat pieces (particles) keep FIELD_MAX. */
 #define HUD_JUMP 12
-static const Tri* pair_old(const Rec* old, const Tri* t) {
+/* A textured HUD piece moves with its label: from the nearest older piece whose neighbours on the line, the rest of the
+ * label, came from the pieces around it by the same step; one without neighbours moves HUD_JUMP px at most. With look
+ * alone a label that changed (ARMOR to HEALTH) showed letters sliding in from the same letter of another word or line,
+ * and the mission clock digits from the next digit. Same rule as SF3 (8717755974). Added here: a piece at the same place
+ * in its label moves up to HUD_JUMP px whatever its neighbours do. The ammo counter counts while it slides in, and the
+ * digit that stayed the same stood still for a picture because the only other one had changed. */
+#define LABEL_NEAR 16 /* triangles before and after: 8 letters each way */
+#define LABEL_GAP 32 /* px between two pieces of one label; a split screen has both players' labels on one line */
+/* Text: after the scene, in split screen after both views. */
+static int hud_text(const Rec* nw, const Tri* t) { return t->textured && t->list > nw->scene_list; }
+static int label_place(const Rec* r, const Tri* t) { /* pieces before t in its label */
+    int x = t->sx[0] + t->dx, n = 0;
+    for (; n < LABEL_NEAR && t - r->tris > n; n++) {
+        const Tri* p = t - n - 1;
+        const int px = p->sx[0] + p->dx;
+        if (!p->textured || p->list != t->list || p->sy[0] + p->dy != t->sy[0] + t->dy || abs(px - x) > LABEL_GAP) break;
+        x = px;
+    }
+    return n;
+}
+static int with_label(const Rec* old, const Rec* nw, const Tri* t, const Tri* q, int d) {
+    const int mx = t->sx[0] + t->dx - q->sx[0] - q->dx, my = t->sy[0] + t->dy - q->sy[0] - q->dy;
+    const int64_t ti = t - nw->tris, qi = q - old->tris;
+    int with = 0, without = 0;
+    for (int way = -1; way <= 1; way += 2) {
+        int x = t->sx[0] + t->dx;
+        for (int j = way; abs(j) <= LABEL_NEAR && ti + j >= 0 && ti + j < (int64_t)nw->ntris; j += way) {
+            const Tri* n = t + j;
+            const int nx = n->sx[0] + n->dx;
+            if (!n->textured || n->list != t->list || n->sy[0] + n->dy != t->sy[0] + t->dy || abs(nx - x) > LABEL_GAP) break;
+            x = nx;
+            if (n->pkt == t->pkt) continue; /* its own other half */
+            int same = qi + j >= 0 && qi + j < (int64_t)old->ntris && same_look(n, q + j);
+            for (int k = 0; k < 3 && same; k++)
+                same = n->sx[k] + n->dx - q[j].sx[k] - q[j].dx == mx && n->sy[k] + n->dy - q[j].sy[k] - q[j].dy == my;
+            if (same) with++;
+            else without++;
+        }
+    }
+    return with > without || (d <= HUD_JUMP && (!without || label_place(nw, t) == label_place(old, q)));
+}
+static const Tri* pair_old(const Rec* old, const Rec* nw, const Tri* t) {
+    const int text = hud_text(nw, t);
     const Tri* best = NULL;
     int best_d = (int)FIELD_MAX + 1, replaced = 0;
     for (uint32_t c = 0; c < s_ncand; c++) {
@@ -1446,7 +1488,7 @@ static const Tri* pair_old(const Rec* old, const Tri* t) {
             if (ex > d) d = ex;
             if (ey > d) d = ey;
         }
-        if (d < best_d) {
+        if (d < best_d && (!d || !text || with_label(old, nw, t, q, d))) {
             best_d = d;
             best = q;
             if (!d) break;
@@ -1454,6 +1496,40 @@ static const Tri* pair_old(const Rec* old, const Tri* t) {
     }
     if (best_d > HUD_JUMP && t->rlist > 0 && t->kind == 1 && !t->textured) return NULL;
     return replaced && best_d ? NULL : best;
+}
+/* A letter without an older piece, a digit that just changed, moves with its label: by the step of the nearest letter
+ * that has one, if at least half of the label made that step. Otherwise it stood at the end of the move while the rest
+ * of the label was still on the way (the mission clock while it slides in). Returns t at its older place, or NULL. */
+static const Tri* label_old(const Rec* old, const Rec* nw, const Tri* t) {
+    static Tri at;
+    const int64_t ti = t - nw->tris;
+    int mx = 0, my = 0, found = 0, agree = 0, all = 0;
+    if (!hud_text(nw, t)) return NULL;
+    for (int way = -1; way <= 1; way += 2) {
+        int x = t->sx[0] + t->dx;
+        for (int j = way; abs(j) <= LABEL_NEAR && ti + j >= 0 && ti + j < (int64_t)nw->ntris; j += way) {
+            const Tri* n = t + j;
+            const int nx = n->sx[0] + n->dx;
+            if (!n->textured || n->list != t->list || n->sy[0] + n->dy != t->sy[0] + t->dy || abs(nx - x) > LABEL_GAP) break;
+            x = nx;
+            if (n->pkt == t->pkt) continue; /* its own other half */
+            all++;
+            const Tri* q = pairable(n) ? pair_old(old, nw, n) : NULL;
+            if (!q) continue;
+            const int qx = nx - q->sx[0] - q->dx, qy = n->sy[0] + n->dy - q->sy[0] - q->dy;
+            if (!found) {
+                mx = qx;
+                my = qy;
+                found = 1;
+            }
+            agree += qx == mx && qy == my;
+        }
+    }
+    if (!found || (!mx && !my) || agree * 2 < all) return NULL;
+    at = *t;
+    at.dx -= mx;
+    at.dy -= my;
+    return &at;
 }
 
 /* The camera map of t's view (scene_pair.h). */
@@ -2433,9 +2509,10 @@ static int render_pair(const Rec* old, const Rec* nw, double frame_alpha, int x,
         if (s_gone_on && !screen_used && gone_turned(old, nw, t, o, how)) continue; /* faces away in between */
         int paired = 0;
         if (pairable(t) && !band) {
-            const Tri* q = t->kind != 3              ? pair_old(old, t)
+            const Tri* q = t->kind != 3              ? pair_old(old, nw, t)
                            : s_line_old[i] != UINT32_MAX ? &old->tris[s_line_old[i]]
                                                          : NULL;
+            if (!q && t->kind != 3) q = label_old(old, nw, t);
             if (q) {
                 /* Between where the GPU drew each (drawn_position): the game's words are whole pixels, the
                  * frames themselves sub-pixel, so a lerp of the words ends up to a pixel off the next frame and
