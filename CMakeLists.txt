@@ -26,10 +26,6 @@ else()
     message(WARNING "No recomp-ui checkout (recomp-ui/ or -DRECOMP_UI_ROOT): building WITHOUT the launcher")
     set(PSX_RECOMP_UI OFF CACHE BOOL "No recomp-ui checkout" FORCE)
 endif()
-# Full netplay UI — enable after adding recomp-ui + testing:
-# if(EXISTS "${PSXRECOMP_ROOT}/lib/recomp-net/CMakeLists.txt")
-#     set(PSX_NETPLAY ON CACHE BOOL "…" FORCE)
-# endif()
 # Setup launcher (-DSF2_SETUP_HOST=ON): the runtime without any game or BIOS C, plus the first-run setup wizard
 # (codegen_setup.c). The Windows build kit ships it as SyphonFilter2.exe at the kit root: on first start
 # it asks for the player's discs (and an optional SCPH-1001 dump; OpenBIOS otherwise), generates the game C, builds
@@ -77,8 +73,6 @@ psxrecomp_add_game_runtime(psx-runtime
     PRELOADED_MODS_DIR "${PSX_PRELOADED_MODS}"
     # World and character packet assembly reloads projected SXY through LWC2.
     PGXP
-    # ENABLE_NETPLAY_IF_PRESENT
-    # NETPLAY_LOBBY_URL "ws://netplay.retcomm.net:8765"
     # Setup launcher only: ENABLE_SETUP_WIZARD + CODEGEN_SETUP_SOURCES (set above SF2_SETUP_HOST).
     ${_SF2_SETUP_ARGS}
     WINDOW_TITLE "SyphonFilter2 Recompiled"
