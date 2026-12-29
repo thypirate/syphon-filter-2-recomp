@@ -27,6 +27,8 @@ launcher.
 - **Camera collision code is shared.** The camera wall-collision helpers now come from
   `port-common/sf-engine/sf_camera_collision.h`; play behaviour is unchanged. Unused smoothing modes and
   camera debug counters are no longer part of this module.
+- **The two-disc setup code is shared.** The Disc 1 and Disc 2 rows, the Disc 2 check and the recording of both discs are
+  now part of the framework's setup code. Setup looks and works as before.
 
 ## [0.6.0] - 2026-12-29
 
