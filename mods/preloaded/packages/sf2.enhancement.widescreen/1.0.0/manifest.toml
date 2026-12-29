@@ -3,7 +3,7 @@ id = "sf2.enhancement.widescreen"
 version = "1.0.0"
 name = "Widescreen"
 author = "syphon-filter-2-recomp"
-description = "Wider 3D gameplay up to 21:9. Menus and briefings stay 4:3 and the HUD stays centred. SF2_WIDESCREEN=16:9, 21:9, 4:3 or fit overrides the option for a test run; SF2_SIDE_FILL=black, mirror, stretch or repeat overrides the side bars; SF2_MOVIE_FIT=full or original overrides the movie size."
+description = "Wider 3D gameplay up to 21:9. Menus and briefings stay 4:3 and the HUD stays centred."
 resolver = "declarative"
 save_compatibility = "shared"
 

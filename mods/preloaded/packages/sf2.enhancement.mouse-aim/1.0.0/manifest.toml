@@ -3,7 +3,7 @@ id = "sf2.enhancement.mouse-aim"
 version = "1.0.0"
 name = "Mouse Aim"
 author = "syphon-filter-2-recomp"
-description = "Aim with relative mouse motion in single-player gameplay. Click to capture. Press Escape to release. SF2_MOUSE_AIM=1 (or 0) overrides it for a test run."
+description = "Aim with relative mouse motion in single-player gameplay. Click to capture. Press Escape to release."
 resolver = "declarative"
 save_compatibility = "shared"
 
