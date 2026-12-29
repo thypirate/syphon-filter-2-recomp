@@ -50,8 +50,9 @@ Debian/Ubuntu:
       libwayland-dev libasound2-dev libpulse-dev libudev-dev
 macOS needs the Xcode Command Line Tools (xcode-select --install);
 "brew install cmake ninja" avoids the toolchain download.
-The Windows build is the one that has been played; Linux and macOS builds
-are untested for this game.
+The Windows build is the one that has been played through. The macOS build
+works on an Apple M1 (first mission played); the Linux build is untested for
+this game.
 
 Build with the script (instead of SyphonFilter2.exe)
   Windows: double-click Build_From_Disc.cmd and drag your Disc 1 .cue into
@@ -66,8 +67,8 @@ Build with the script (instead of SyphonFilter2.exe)
            If macOS blocks the script, run it as: bash build_from_disc.sh ...
   Without a Disc 2 path, Disc 2 is looked for next to Disc 1 (the same name
   with "Disc 2"); if it is not there the script asks for it, and Enter alone
-  builds with Disc 1 only. When it is done, the game's folder
-  (build-release\) opens with SyphonFilter2_Recompiled.exe selected.
+  builds with Disc 1 only. When it is done, the window shows where the game
+  is (build-release\SyphonFilter2_Recompiled.exe on Windows).
   To add Disc 2 to a build made with Disc 1 only (either way), run
   Build_From_Disc.cmd with both discs; it reuses the earlier build, so it is
   quicker. Without Python installed it uses the one SyphonFilter2.exe's
@@ -89,8 +90,8 @@ Play
            Disc 1 and the BIOS the first time.
   Linux / macOS: build-release/play.sh (it remembers your disc and BIOS paths).
   Disc change: after the last Disc 1 mission the game asks for Disc 2. Open
-  the runtime menu (F10 or Ctrl+L), choose Disc 2, then "Insert disc and
-  resume".
+  the game menu (F10, Ctrl+L or Select+L3), choose Disc 2, then "Insert disc
+  and resume".
 
 Cover art: none is included. To show your own in the launcher, put a PNG,
 JPG or TGA image in build-release/artwork/SCUS-94451/ (Disc 1) and
