@@ -12,6 +12,13 @@ launcher.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A build without a window now knows Disc 2.** `SyphonFilter2.exe --prepare` recorded Disc 1 only, so the game could not
+  change discs after the last Disc 1 mission. It now looks for Disc 2 next to Disc 1, checks it and records both, as the
+  setup window and `Build_From_Disc.cmd` do. A wrong Disc 2 stops the build with the reason. Without a Disc 2 it warns and
+  builds with Disc 1 only.
+
 ## [0.6.0] - 2026-12-29
 
 ### Added
