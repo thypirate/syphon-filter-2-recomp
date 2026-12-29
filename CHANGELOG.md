@@ -12,6 +12,8 @@ launcher.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-29
+
 ### Added
 
 - **New in-game menu.** F10, Ctrl+L, or Select + L3 on a controller now opens a full menu in the game's own style: metal

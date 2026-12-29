@@ -6,7 +6,7 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 
 > [!NOTE]
 > Unofficial port (latest release:
-> [v0.5.0](https://github.com/thypirate/syphon-filter-2-recomp/releases/tag/v0.5.0)). **The whole game is
+> [v0.6.0](https://github.com/thypirate/syphon-filter-2-recomp/releases/tag/v0.6.0)). **The whole game is
 > playable from start to finish**, on both discs, including the disc change. You need your own copy of the game (both
 > discs), which is not included. A BIOS dump of your own console is recommended; without one the free OpenBIOS is used.
 
@@ -34,13 +34,15 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 
 # Features
 
-You set everything in the game's launcher. The defaults are the recommended setup.
+You set everything in the game's launcher, and most of it in the in-game menu too. The defaults are the recommended
+setup.
 
 - **High resolution**, windowed or fullscreen.
 - **Widescreen up to 21:9** in gameplay. Story movies fill the width of the screen; menus, logos and the title stay 4:3.
 - **60 fps Smooth Motion**: gameplay looks like 60 fps, while the game runs at its original speed with no extra
   input lag.
 - **Smooth graphics**: no more PS1 wobble or warped textures.
+- **In-game menu** in the game's own style (F10, Ctrl+L or Select+L3): picture, graphics, audio, game and system pages.
 - **Right-stick camera**, optional.
 - **Mouse aim and remappable controls**, both optional.
 
