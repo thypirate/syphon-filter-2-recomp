@@ -162,7 +162,8 @@ too. `scripts/check_kit_options.py` checks that every path still gets the same o
 them.
 
 The framework wizard shows one row per disc only when `game.toml` already lists the set, which a fresh kit's does
-not, and it would not check Disc 2. `codegen_setup.c` adds what Syphon Filter 2 needs, mostly without a framework change:
+not, and on its own it does not check Disc 2. The `disc_setup_*` fields in `codegen_setup.c` ask the framework host for
+what Syphon Filter 2 needs:
 
 - a Disc 1 and a Disc 2 row on a fresh kit (an earlier build's two-disc `game.toml` keeps its own rows). The rows'
   placeholder names end in " (with its .bin)" so the launcher does not mistake the player's file for the placeholder;
@@ -171,8 +172,8 @@ not, and it would not check Disc 2. `codegen_setup.c` adds what Syphon Filter 2 
   (`--find-disc2`); without a Disc 2 it asks (Yes: build Disc 1 only, with the warning; No: back to the wizard); a
   Disc 2 that fails its check stops the build with the reason, and `game.toml` is unchanged. Its output goes to
   `setup_discs.log` in the kit folder;
-- the same step for `SyphonFilter2.exe --prepare --disc=<Disc 1>` (the build without a window), through the framework's
-  `prepare_discs` hook. It never asks: without a Disc 2 next to Disc 1 it warns and builds Disc 1 only. A wrong Disc 2
+- the same step for `SyphonFilter2.exe --prepare --disc=<Disc 1>` (the build without a window). It never
+  asks: without a Disc 2 next to Disc 1 it warns and builds Disc 1 only. A wrong Disc 2
   exits with status 3.
 
 The wizard's own text still says "all discs are required" (framework wording); Generate runs with Disc 2 missing
