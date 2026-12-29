@@ -3,7 +3,7 @@ id = "sf2.enhancement.near-clip"
 version = "1.0.0"
 name = "Near Wall Drawing"
 author = "syphon-filter-2-recomp"
-description = "Draws world polygons that pass behind the camera instead of dropping them or drawing them stretched, so walls and floors next to the camera do not vanish or tear. Needs the OpenGL renderer. SF2_NEAR_CLIP=0 turns it off for a test run."
+description = "Draws world polygons that pass behind the camera instead of dropping them or drawing them stretched, so walls and floors next to the camera do not vanish or tear. Needs the OpenGL renderer."
 resolver = "declarative"
 save_compatibility = "shared"
 

@@ -1,6 +1,6 @@
 /* Syphon Filter 2: distant characters keep their full model.
  *
- * Port of Syphon Filter 3's sf3_draw_distance.c (full-model part only; same Eidetic engine). Each character type has
+ * Port of Syphon Filter 3's sf3_distant_characters.c (full-model part only; same Eidetic engine). Each character type has
  * its full model at type+0x20 and may have a simpler one at type+0x24. The character draw loop (0x80019854) stores
  * the full model in its frame (lw s3,0x20(a3) at 0x80019CD4, sw s3,0xA8($sp) at 0x80019CE4), then, per draw, swaps in
  * the simpler one (0x8001A23C..0x8001A278) when the type has one, the character's depth value (halfword 0x110($sp))

@@ -3,7 +3,7 @@ id = "sf2.enhancement.right-stick-camera"
 version = "1.0.0"
 name = "Right Stick Camera"
 author = "syphon-filter-2-recomp"
-description = "Orbit the follow camera with the right stick in single-player gameplay. Release the stick to return to the follow view. SF2_RIGHT_STICK_CAMERA=1 (or 0) overrides it for a test run."
+description = "Orbit the follow camera with the right stick in single-player gameplay. Release the stick to return to the follow view."
 resolver = "declarative"
 save_compatibility = "shared"
 

@@ -3,7 +3,7 @@ id = "sf2.enhancement.fast-loading"
 version = "1.0.0"
 name = "Fast Mission Loads"
 author = "syphon-filter-2-recomp"
-description = "Runs the mission briefing (the level load) as fast as this PC allows while the game is silent. The game sees exactly the same load; only waiting time is shorter. SF2_FAST_LOADING=0 turns it off for a test run."
+description = "Runs the mission briefing (the level load) as fast as this PC allows while the game is silent. The game sees exactly the same load; only waiting time is shorter."
 resolver = "declarative"
 save_compatibility = "shared"
 

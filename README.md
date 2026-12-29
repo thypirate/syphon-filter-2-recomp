@@ -129,17 +129,17 @@ Releasing: [docs/RELEASING.md](docs/RELEASING.md); what changed: [CHANGELOG.md](
 ```text
 syphon-filter-2-recomp/
 ├── game.toml, game_options.toml   title config: disc identity, overlay region, video defaults, options
-├── symbols.toml, psx_symbols.h    names of identified game routines and addresses
+├── symbols.toml                   names of identified game routines and addresses
 ├── seeds/, codegen_setup.*        recompiler inputs (function entry points)
 ├── catalog_identity.json, disc_probe.json, .recomp.json   disc identity from the scaffold's probe
 ├── mods/preloaded/                option packages, one per feature (Mods page in the launcher)
 ├── src/                           the features' code (sf2_*.c)
 ├── assets/                        the app icon and the README screenshot
-├── packaging/                     release recipe and player instructions; kit/ = the build-from-disc scripts
-├── docs/                          RELEASING.md (how a release is made)
+├── packaging/                     player instructions; kit/ = the build-from-disc scripts
+├── docs/                          RELEASING.md (how a release is made), TESTING.md (test variables)
 ├── scripts/                       our tools: packaging, FOG level-pack listing (fog_list.py), savestates of every
 │                                  level for testing (make_level_saves.py)
-├── tools/                         symbol sync, app icon build (tools/icon, see assets/ICON_SOURCE.md)
+├── tools/                         app icon build (tools/icon, see assets/ICON_SOURCE.md)
 ├── psxrecomp/                     the framework (submodule: thypirate/psxrecomp fork)
 ├── recomp-ui/                     the launcher (submodule: thypirate/recomp-ui fork)
 ├── port-common/                   shared post-effect presets (submodule: thypirate/psx-port-common)
