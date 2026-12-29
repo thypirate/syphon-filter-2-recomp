@@ -424,12 +424,14 @@ typedef struct {
 typedef struct {
     _Atomic uint64_t seq;      /* frame number; changes when the slot is reused */
     _Atomic int post;          /* after-seal lists (post_list): 0 open, 1 being appended, 2 closed (in use) */
+    _Atomic int half;          /* split screen: one player's view is still missing (half_begin) */
     uint32_t ntris, dropped, unsupported;
     uint32_t camera_handoff;   /* orbit handoff generation at capture */
     uint32_t ncams;
     RoomCam cams[ROOM_CAMS];
     int16_t ax, ay;            /* the frame's buffer: draw area holding most triangles */
     uint8_t main_list;         /* the list holding most projected triangles (the 3D scene; SF3: list 3) */
+    uint8_t scene_list;        /* the last list of the 3D scene: main_list, in split screen the second view's */
     uint64_t texture;          /* VRAM snapshot version, set on the render thread */
     uint32_t tok_verts, proj_verts, ambiguous, staged;
     uint32_t n_check, n_set, n_semi, n_flat, n_breaks; /* material mix, and how often batching would break */
@@ -465,6 +467,7 @@ static Rec* rec_begin(void) {
     Rec* r = &s_rec[s_seq % SLOTS];
     atomic_store(&r->seq, 0); /* invalid while filling */
     atomic_store(&r->post, 0);
+    atomic_store(&r->half, 0);
     r->ntris = r->dropped = r->unsupported = 0;
     /* FrameEnd can seal this scene after input has selected the next camera. */
     r->camera_handoff = camera_handoff();
@@ -656,10 +659,27 @@ static uint32_t s_nhud, s_nhud_next;
 static int16_t s_hud_ax, s_hud_ay; /* the stand-in's draw area */
 static uint8_t s_hud_lists, s_hud_next_lists, s_hud_rel;
 static struct { uint64_t lists, tris, late, ended, full, prefilled, swapped, own, copies; } s_postc;
+/* Split screen: the player's view that a sealed frame still lacks (as in SF3, sf3_scene.c). The game hands both views'
+ * lists to libgpu before FrameEnd, but libgpu starts the second one only when the GPU has drawn the first. With a busy
+ * first view that is after FrameEnd: the frame was sealed with one view, the other went into the next frame's record,
+ * and the in-betweens drew that player's half black. The list is now added to its own frame's record, which is sealed
+ * again with both views (half_join). Until then the provider draws nothing from that record (Rec.half) and does not
+ * close it. The list's vertices were tagged before the seal, so what the seal needs of them is kept until then: the
+ * staged vertices and subdivision corners [0, nstage) and [0, nderiv), the cameras [0, ncams), the calls' views, and
+ * the tags' generations. */
+static struct {
+    uint8_t view;   /* the missing view (Tri.view), 0: none */
+    uint8_t single; /* frames in a row whose view never came. One: a player's respawn (a frame without that view, the
+                     * next has both again). Two: the game draws one view, do not wait for it */
+    uint32_t nstage, nderiv, ncams, gen, sub_gen;
+} s_half;
+static struct { uint64_t waited, joined, never, begun; } s_halfc; /* begun: the next frame was being built by then */
+static void half_end(void);
 /* The frame's after-seal lists are over (the next frame's first list of its own, or the next seal): they become the
  * stand-in. */
 static void post_end(void) {
     if (!s_post) return;
+    half_end();
     memcpy(s_hud, s_hud_next, (size_t)s_nhud_next * sizeof *s_hud);
     s_nhud = s_nhud_next;
     s_hud_lists = s_hud_next_lists;
@@ -678,7 +698,7 @@ static void post_tri(const Rec* r, Tri* t, uint8_t rel) {
  * in-betweens lacked the HUD (AIRBASE and HWAY level saves, running; 2026-12-28; same as SF3 c0fbca0864). None when one
  * of the lists draws tagged geometry or outside the frame's area, as in post_list. */
 static void post_own(const Rec* r, uint32_t from) {
-    const uint8_t base = (uint8_t)(r->main_list + 1);
+    const uint8_t base = (uint8_t)(r->scene_list + 1);
     uint32_t n = 0;
     uint8_t lists = 0;
     int last = -1;
@@ -707,7 +727,7 @@ static void post_prefill(Rec* r) {
      * seal is the rest of the frame's own HUD, appended at once (no stand-in to wait on). All of them are the next
      * frame's stand-in (post_own). */
     for (uint32_t i = 0; i < r->ntris; i++)
-        if (r->tris[i].list > r->main_list && r->tris[i].ax == r->ax && r->tris[i].ay == r->ay) {
+        if (r->tris[i].list > r->scene_list && r->tris[i].ax == r->ax && r->tris[i].ay == r->ay) {
             s_postc.own++;
             s_post_swapped = 1;
             post_own(r, i);
@@ -751,11 +771,12 @@ static int post_store(Rec* r, uint32_t from) {
 static int post_list(uint32_t n0, uint32_t nv0) {
     if (!s_post) return 0;
     Rec* r = s_post;
-    if (r == s_fill || atomic_load(&r->seq) != s_post_seq) { s_post = NULL; return 0; }
+    if (r == s_fill || atomic_load(&r->seq) != s_post_seq) { half_end(); s_post = NULL; return 0; }
     const uint32_t n = s_fill->ntris - n0;
     for (uint32_t i = n0; i < s_fill->ntris; i++) {
         const Tri* t = &s_fill->tris[i];
         if (t->ax != r->ax || t->ay != r->ay || t->tok[0] || t->tok[1] || t->tok[2]) {
+            if (t->view && t->proj && t->ax == r->ax && t->ay == r->ay) s_half.single = 0; /* the other view, after all */
             post_end();
             s_postc.ended++;
             return 0;
@@ -787,6 +808,90 @@ static int post_list(uint32_t n0, uint32_t nv0) {
     if ((s_post_swapped || s_hud_next_lists >= s_hud_lists) && !post_store(r, from)) s_postc.late++;
     return 1;
 }
+/* The first n of s_cams into the sealed record, each with its view. In a split screen a call without one drew nothing
+ * (or into both): whose camera it had is not known. */
+static void cams_store(Rec* r, uint32_t n) {
+    int split = 0;
+    for (uint32_t i = 0; i < n; i++) split |= s_cams[i].view = call_view(s_cams[i].call);
+    r->ncams = 0;
+    for (uint32_t i = 0; i < n; i++)
+        if (!split || s_cams[i].view) r->cams[r->ncams++] = s_cams[i];
+}
+static void half_begin(Rec* r) { /* at the seal, instead of forgetting the frame's vertices */
+    int seen = 0;
+    for (uint32_t i = 0; i < r->ntris; i++)
+        if (r->tris[i].proj && r->tris[i].ax == r->ax && r->tris[i].ay == r->ay) seen |= r->tris[i].view;
+    if (seen == 3) s_half.single = 0;
+    if (s_half.single > 1 || seen != 1) return; /* 2: no left view this frame; the game sends that one first */
+    s_half.view = 2;
+    s_half.nstage = s_nstage;
+    s_half.nderiv = s_nderiv;
+    s_half.ncams = s_ncams;
+    s_half.gen = s_gen;
+    s_half.sub_gen = s_sub_gen;
+    atomic_store(&r->half, 1);
+    s_halfc.waited++;
+    /* The next frame can begin before the view comes: its calls get the other half of the numbers. */
+    s_call = s_call < CALL_CAP / 2 ? CALL_CAP / 2 : 1;
+    memset(s_call_view + (s_call == 1 ? 0 : s_call), 0, CALL_CAP / 2);
+}
+/* The view came, or it does not come any more: forget the sealed frame's vertices, keep those of the next frame. */
+static void half_end(void) {
+    if (!s_half.view) return;
+    if (atomic_load(&s_post->seq) == s_post_seq && atomic_load(&s_post->half)) {
+        if (s_half.single < 2) s_half.single++;
+        s_halfc.never++;
+        atomic_store(&s_post->half, 0);
+    }
+    s_half.view = 0;
+    s_nstage -= s_half.nstage;
+    s_nderiv -= s_half.nderiv;
+    s_ncams -= s_half.ncams;
+    if (s_nstage) s_halfc.begun++;
+    if (s_nstage) memmove(s_stage, s_stage + s_half.nstage, (size_t)s_nstage * sizeof *s_stage);
+    if (s_nderiv) memmove(s_deriv, s_deriv + s_half.nderiv, (size_t)s_nderiv * sizeof *s_deriv);
+    if (s_ncams) memmove(s_cams, s_cams + s_half.ncams, (size_t)s_ncams * sizeof *s_cams);
+}
+static void seal(Rec* r, uint32_t nstage, uint32_t nderiv);
+/* 1: the list just walked (triangles n0.., copies nv0.. of the walk) was the view the sealed frame lacks: in its record
+ * now. */
+static int half_join(uint32_t n0, uint32_t unsupported0, uint32_t nv0, uint32_t tok0, uint32_t proj0) {
+    Rec* r = s_post;
+    const uint32_t n = s_fill->ntris - n0;
+    int seen = 0, st = 0;
+    if (!r || r == s_fill || atomic_load(&r->seq) != s_post_seq || s_fill->unsupported != unsupported0) return 0;
+    for (uint32_t i = n0; i < s_fill->ntris; i++) {
+        const Tri* t = &s_fill->tris[i];
+        if (t->ax != r->ax || t->ay != r->ay || t->view != s_half.view) return 0;
+        seen |= t->proj;
+    }
+    if (!seen || s_post_base + n > MAX_TRIS || !atomic_compare_exchange_strong(&r->post, &st, 1)) return 0;
+    /* A copy in the list runs before the next frame's triangles, as in post_list. */
+    for (uint32_t c = nv0; c < s_nvcopy; c++) s_vcopy[c].at = n0;
+    s_post_list = (uint8_t)(s_post_list + s_hud_rel);
+    for (uint32_t i = 0; i < n; i++) { /* in place of the stand-in */
+        r->tris[s_post_base + i] = s_fill->tris[n0 + i];
+        r->tris[s_post_base + i].list = s_post_list;
+    }
+    r->ntris = s_post_base + n;
+    r->tok_verts += s_fill->tok_verts - tok0;
+    r->proj_verts += s_fill->proj_verts - proj0;
+    s_fill->ntris = n0;
+    s_fill->tok_verts = tok0;
+    s_fill->proj_verts = proj0;
+    seal(r, s_half.nstage, s_half.nderiv);
+    cams_store(r, s_half.ncams);
+    s_post_list++;
+    post_prefill(r);
+    atomic_store(&r->post, 0);
+    atomic_store(&r->half, 0);
+    half_end();
+    s_half.single = 0;
+    s_halfc.joined++;
+    return 1;
+}
+
+static void ot_walk(uint32_t p);
 static void ot_dma(struct CPUState* cpu, uint32_t a) {
     (void)a;
     if (!on() || !s_rec || !s_walk_on) return;
@@ -794,7 +899,31 @@ static void ot_dma(struct CPUState* cpu, uint32_t a) {
     s_walk.lists++;
     sprite_bind();
     const uint32_t nv0 = s_nvcopy, n0 = s_fill->ntris;
-    uint32_t p = cpu->gpr[4] & 0x1FFFFCu;
+    const uint32_t head = cpu->gpr[4] & 0x1FFFFCu;
+    if (s_half.view) { /* walked as the sealed frame's: its tags, not those of an older frame's packets (aged_tok) */
+        const uint32_t unsupported0 = s_fill->unsupported, tok0 = s_fill->tok_verts, proj0 = s_fill->proj_verts;
+        const uint32_t gen = s_gen, sub_gen = s_sub_gen, e[6] = {s_e1, s_e2, s_e3, s_e4, s_e5, s_e6};
+        const uint8_t lost = s_vcopy_lost;
+        s_gen = s_half.gen;
+        s_sub_gen = s_half.sub_gen;
+        ot_walk(head);
+        s_gen = gen;
+        s_sub_gen = sub_gen;
+        if (half_join(n0, unsupported0, nv0, tok0, proj0)) return;
+        s_fill->ntris = n0; /* not that view: walked again as any other list */
+        s_fill->unsupported = unsupported0;
+        s_fill->tok_verts = tok0;
+        s_fill->proj_verts = proj0;
+        s_nvcopy = nv0;
+        s_vcopy_lost = lost;
+        s_e1 = e[0]; s_e2 = e[1]; s_e3 = e[2]; s_e4 = e[3]; s_e5 = e[4]; s_e6 = e[5];
+    }
+    ot_walk(head);
+    if (post_list(n0, nv0)) return; /* the sealed frame's HUD, sent after its seal */
+    pre_capture(nv0); /* before the list reaches the GPU: this hook runs at the DMA start */
+    if (s_list_cur < 255) s_list_cur++;
+}
+static void ot_walk(uint32_t p) { /* the list at p into s_fill */
     uint32_t w[256], wa[256];
     for (int guard = 0; guard < 65536 && p != 0xFFFFFCu && p < 0x200000u; guard++) {
         const uint32_t tag = psx_mod_read_word(0x80000000u | p), len = tag >> 24;
@@ -809,9 +938,6 @@ static void ot_dma(struct CPUState* cpu, uint32_t a) {
         }
         p = tag & 0xFFFFFCu;
     }
-    if (post_list(n0, nv0)) { s_pkt_cur = 0; return; } /* the sealed frame's HUD, sent after its seal */
-    pre_capture(nv0); /* before the list reaches the GPU: this hook runs at the DMA start */
-    if (s_list_cur < 255) s_list_cur++;
     s_pkt_cur = 0;
 }
 
@@ -924,8 +1050,8 @@ static void retarget(Rec* r) {
         }
     }
 }
-static void seal(Rec* r) {
-    retarget(r);
+static void seal(Rec* r, uint32_t nstage, uint32_t nderiv) { /* with the first nstage, nderiv of s_stage, s_deriv */
+    r->dropped = r->ambiguous = 0;
     /* The frame's buffer: the draw area holding the most triangles (the main list). */
     int16_t cand[4][2];
     uint32_t cnt[4] = {0, 0, 0, 0}, nc = 0;
@@ -939,12 +1065,25 @@ static void seal(Rec* r) {
     for (uint32_t c = 1; c < nc; c++) if (cnt[c] > cnt[best]) best = c;
     r->ax = nc ? cand[best][0] : 0;
     r->ay = nc ? cand[best][1] : 0;
+    /* Split screen: the last view drawn is the frame's own. An older frame's second view that no record waited for
+     * (Rec.half) comes first, in the other buffer, and can hold more triangles: every in-between was refused then
+     * (wrong_area). */
+    int split = 0;
+    for (uint32_t i = 0; i < r->ntris; i++) {
+        const Tri* t = &r->tris[i];
+        if (!t->view) continue;
+        split = 1;
+        if (t->proj) { r->ax = t->ax; r->ay = t->ay; }
+    }
     uint32_t per_list[32] = {0};
-    for (uint32_t i = 0; i < r->ntris; i++)
-        if (r->tris[i].proj == 7 && r->tris[i].list < 32) per_list[r->tris[i].list]++;
+    for (uint32_t i = 0; i < r->ntris; i++) {
+        const Tri* t = &r->tris[i];
+        if (t->proj == 7 && t->list < 32 && (!split || (t->ax == r->ax && t->ay == r->ay))) per_list[t->list]++;
+    }
     r->main_list = 0;
     for (int l = 1; l < 32; l++)
         if (per_list[l] > per_list[r->main_list]) r->main_list = (uint8_t)l;
+    r->scene_list = r->main_list;
     for (uint32_t i = 0; i < r->ntris; i++) { /* same_list: lists counted from the scene list */
         const int d = (int)r->tris[i].list - r->main_list;
         r->tris[i].rlist = (int8_t)(d < -128 ? -128 : d > 127 ? 127 : d);
@@ -961,10 +1100,12 @@ static void seal(Rec* r) {
     }
     /* Split screen: the subdivision corners and the staged vertices take their call's view (view_tok), like the
      * drawn tags; those of a call the walk did not place in one half are left out. */
-    int split = 0;
-    for (uint32_t i = 0; i < r->ntris && !split; i++) split = r->tris[i].view != 0;
+    for (uint32_t i = 0; i < r->ntris && split; i++) {
+        const Tri* t = &r->tris[i];
+        if (t->view && t->proj == 7 && t->list > r->scene_list && t->ax == r->ax && t->ay == r->ay) r->scene_list = t->list;
+    }
     memset(r->dv, 0, sizeof r->dv);
-    for (uint32_t i = 0; i < s_nderiv; i++) {
+    for (uint32_t i = 0; i < nderiv; i++) {
         Deriv d = s_deriv[i];
         if (split) {
             const uint8_t v = call_view(d.call);
@@ -1006,7 +1147,7 @@ static void seal(Rec* r) {
     }
     /* Then the vertices transformed but not drawn (amb 2: staged; a drawn vertex keeps its GPU position). */
     r->staged = 0;
-    for (uint32_t i = 0; i < s_nstage; i++) {
+    for (uint32_t i = 0; i < nstage; i++) {
         const uint8_t v = split ? call_view(s_stage[i].call) : 0;
         if (split && !v) continue;
         stage_put(r, view_tok(s_stage[i].tok, v), &s_stage[i].p);
@@ -1022,15 +1163,6 @@ static void seal(Rec* r) {
 
 static struct { uint64_t frames, sealed, snap_refused; } s_cap;
 
-/* The first n of s_cams into the sealed record, each with its view. In a split screen a call without one drew nothing
- * (or into both): whose camera it had is not known. */
-static void cams_store(Rec* r, uint32_t n) {
-    int split = 0;
-    for (uint32_t i = 0; i < n; i++) split |= s_cams[i].view = call_view(s_cams[i].call);
-    r->ncams = 0;
-    for (uint32_t i = 0; i < n; i++)
-        if (!split || s_cams[i].view) r->cams[r->ncams++] = s_cams[i];
-}
 static void frame_end(struct CPUState* cpu, uint32_t a) {
     (void)cpu;
     (void)a;
@@ -1052,13 +1184,18 @@ static void frame_end(struct CPUState* cpu, uint32_t a) {
     s_cap.frames++;
     r->nsub_sources = s_nsub_sources;
     memcpy(r->sub_sources, s_sub_sources, (size_t)s_nsub_sources * sizeof *s_sub_sources);
-    seal(r);
+    retarget(r);
+    seal(r, s_nstage, s_nderiv);
     cams_store(r, s_ncams);
-    s_ncams = s_cam_call = 0;
     post_prefill(r); /* the previous frame's HUD until this frame's arrives (post_list) */
-    s_nstage = s_nderiv = 0;
-    memset(s_call_view, 0, s_call);
-    s_call = 1;
+    half_begin(r);
+    if (!s_half.view) { /* else kept until that view is there (half_end) */
+        s_nstage = s_nderiv = 0;
+        s_ncams = 0;
+        memset(s_call_view, 0, s_call);
+        s_call = 1;
+    }
+    s_cam_call = 0;
     s_nsub_sources = s_sub_source = 0;
     if (++s_sub_gen == 0) s_sub_gen = 1;
     s_nspr_pend = 0;
@@ -1082,6 +1219,7 @@ static PsxPresentationMaterial* s_out_mat;
 static int s_k, s_hold = 3, s_hold_count;
 static struct {
     uint64_t calls, repeated, rendered, wide, near, fixed, kept, paired, pair_moved, no_pair, screen2d, wrong_area, unsupported, render_failed, cut;
+    uint64_t half;      /* in-betweens not drawn because a record still lacks one player's view (half_begin) */
     uint64_t post_busy; /* in-betweens not drawn because a record was being appended to (post_list) */
     uint64_t handoff_cuts, jump_cuts;
     uint64_t verts, verts_lerped;
@@ -2425,6 +2563,7 @@ static int provider_draw(int x, int y, int w, int h, int crop[4]) {
         s_pv.no_pair++;
         return 0;
     }
+    if (atomic_load(&nw->half) || atomic_load(&old->half)) { s_pv.half++; return 0; }
     /* Close both records to after-seal lists (post_list) before reading them; one being appended to right now is
      * not drawn this time (the native frame is shown). */
     {
@@ -2601,13 +2740,16 @@ static int command(const char* args, char* reply, int cap) {
         return snprintf(reply, (size_t)cap, "{\"calls\":%llu,\"repeated\":%llu,\"rendered\":%llu,\"cut\":%llu,"
                         "\"handoff_cuts\":%llu,\"jump_cuts\":%llu,"
                         "\"render_failed\":%llu,\"screen2d\":%llu,\"build_us\":%llu,\"gpu_us\":%llu,\"max_us\":%llu,"
-                        "\"depth\":%llu}",
+                        "\"depth\":%llu,\"half\":[%llu,%llu,%llu,%llu,%llu]}", /* waited, joined, never, begun, not drawn */
                         (unsigned long long)s_pv.calls, (unsigned long long)s_pv.repeated,
                         (unsigned long long)s_pv.rendered, (unsigned long long)s_pv.cut,
                         (unsigned long long)s_pv.handoff_cuts, (unsigned long long)s_pv.jump_cuts,
                         (unsigned long long)s_pv.render_failed, (unsigned long long)s_pv.screen2d,
                         (unsigned long long)(s_pv.build_ns / 1000), (unsigned long long)(s_pv.gpu_ns / 1000),
-                        (unsigned long long)(s_pv.max_ns / 1000), (unsigned long long)s_pv.depth);
+                        (unsigned long long)(s_pv.max_ns / 1000), (unsigned long long)s_pv.depth,
+                        (unsigned long long)s_halfc.waited, (unsigned long long)s_halfc.joined,
+                        (unsigned long long)s_halfc.never, (unsigned long long)s_halfc.begun,
+                        (unsigned long long)s_pv.half);
     const uint64_t seq = s_rec ? atomic_load(&s_rt_latest) : 0;
     const Rec* r = seq ? &s_rec[seq % SLOTS] : NULL;
     return snprintf(reply, (size_t)cap,

@@ -50,6 +50,9 @@ launcher.
 - **No more broken pictures at a camera cut with Smooth Motion.** When the view jumped to another camera in the same
   place, for example after a failed mission in AIRBASE or when you skipped a level's opening scene, two in-between
   frames showed a torn view from between the two cameras. The old view now stays until the game shows the new one.
+- **Player 2's half no longer goes black in two-player split screen with Smooth Motion.** While both players moved, the
+  right half was often black in the in-between frames, in some arenas most of the time. In heavy scenes both halves also
+  dropped to the game's 20 fps for a moment. Both halves now stay complete and smooth.
 
 ### Changed
 
