@@ -47,6 +47,9 @@ launcher.
   arrow in the middle of the radar and the one at its edge flew across the radar for two in-between frames, each from
   the other's place. A new bar such as DANGER slid down from the bar above it. Such pieces now change with the game's
   own frames.
+- **No more broken pictures at a camera cut with Smooth Motion.** When the view jumped to another camera in the same
+  place, for example after a failed mission in AIRBASE or when you skipped a level's opening scene, two in-between
+  frames showed a torn view from between the two cameras. The old view now stays until the game shows the new one.
 
 ### Changed
 
