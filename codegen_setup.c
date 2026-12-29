@@ -9,7 +9,9 @@
  *   - runs scripts/kit_discs.py before Generate, the same script Build_From_Disc.cmd runs: it finds Disc 2 next to
  *     Disc 1 when its row is empty, checks Disc 2 against packaging/kit/disc2.toml and records both discs in
  *     game.toml. A Disc 2 that fails the check stops the build with game.toml unchanged. With no Disc 2 the player
- *     is asked first, then the build goes on with Disc 1 only and kit_discs.py's warning. */
+ *     is asked first, then the build goes on with Disc 1 only and kit_discs.py's warning;
+ *   - does the same for --prepare (the build without a window), which never asks: with no Disc 2 next to Disc 1 it
+ *     warns and builds with Disc 1 only. */
 
 #include "codegen_setup.h"
 
@@ -25,6 +27,9 @@
 #  include <sys/stat.h>
 #  include <unistd.h>
 #endif
+
+static int sf2_prepare_discs(const char* disc_path, char* err_msg, size_t err_cap,
+                             RecompLauncherCPrepareProgressFn on_progress, void* progress_ctx);
 
 static const PsxrecompCodegenHostConfig kCodegenConfig = {
     .display_name = "SyphonFilter2",
@@ -54,6 +59,7 @@ static const PsxrecompCodegenHostConfig kCodegenConfig = {
         "setup exe (it forwards to the product build).",
     /* The flavor every player build gets: the kit's options file, read by `rebuild` (its windows: lines on Windows). */
     .rebuild_cmake_options_file = "packaging/kit/cmake_options.txt",
+    .prepare_discs = sf2_prepare_discs,
 };
 
 /* ---- two-disc wizard ------------------------------------------------------------------------------------------ */
@@ -262,28 +268,16 @@ static int sf2_persist_setup_discs(void* ctx, const char* const* disc_paths, int
     return g_host_persist ? g_host_persist(ctx, g_slot[0][0] ? g_slot[0] : NULL, bios_path) : 0;
 }
 
-static int sf2_prepare_with_discs(const char* source_path, char* out_path, size_t out_cap, char* err_msg,
-                                  size_t err_cap, RecompLauncherCPrepareProgressFn on_progress,
-                                  void* progress_ctx) {
-    char root[1024], py[1200], disc1[1024], disc2[1024], log[1200], cmd[6000], msg[1024];
+/* Find Disc 2 when `located2` is empty, check it and record the discs in game.toml with scripts/kit_discs.py. `ask`:
+ * a missing Disc 2 needs the player's yes; without it the build goes on with Disc 1 only and a warning. Returns 1 to go
+ * on to Generate, -1 for a Disc 2 that fails its check, 0 for any other failure (err_msg says why). */
+static int sf2_record_discs(const char* disc1, const char* located2, int ask, char* err_msg, size_t err_cap,
+                            RecompLauncherCPrepareProgressFn on_progress, void* progress_ctx) {
+    char root[1024], py[1200], disc2[1024], log[1200], cmd[6000], msg[1024];
     int rc;
 
-    if (g_slot[0][0] && sf2_is_file(g_slot[0]))
-        snprintf(disc1, sizeof(disc1), "%s", g_slot[0]);
-    else if (source_path && sf2_is_file(source_path))
-        sf2_absolute(source_path, disc1, sizeof(disc1));
-    else {
-        snprintf(err_msg, err_cap, "Pick your Disc 1 image (.cue) in the Disc 1 row first.");
-        return 0;
-    }
-    disc2[0] = '\0';
-    if (g_slot[1][0] && sf2_is_file(g_slot[1]))
-        snprintf(disc2, sizeof(disc2), "%s", g_slot[1]);
-
-    if (!sf2_find_root(root, sizeof(root))) {
-        /* No kit scripts (a source checkout without them): the host's own one-disc Generate. */
-        return g_host_prepare(source_path, out_path, out_cap, err_msg, err_cap, on_progress, progress_ctx);
-    }
+    if (!sf2_find_root(root, sizeof(root))) return 1;   /* a source checkout without the kit scripts: one disc */
+    snprintf(disc2, sizeof(disc2), "%s", located2);
     sf2_python_cmd(py, sizeof(py));
 #if defined(_WIN32)
     snprintf(log, sizeof(log), "%s\\setup_discs.log", root);
@@ -303,7 +297,7 @@ static int sf2_prepare_with_discs(const char* source_path, char* out_path, size_
         }
         sf2_log_line(log, "DISC2=", disc2, sizeof(disc2));
         if (disc2[0] && !sf2_is_file(disc2)) disc2[0] = '\0';
-        if (!disc2[0] && !sf2_ask_disc1_only()) {
+        if (!disc2[0] && ask && !sf2_ask_disc1_only()) {
             snprintf(err_msg, err_cap,
                      "Disc 2 was not found. Pick it with Browse in the Disc 2 row, then press Generate & rebuild "
                      "again.");
@@ -320,22 +314,48 @@ static int sf2_prepare_with_discs(const char* source_path, char* out_path, size_
     rc = sf2_run_logged(cmd, root, log);
     if (rc != 0) {
         sf2_log_line(log, "kit_discs: ", msg, sizeof(msg));
-        if (rc == 1 && disc2[0] && strstr(msg, "is not the Syphon Filter 2"))
+        if (rc == 1 && disc2[0] && strstr(msg, "is not the Syphon Filter 2")) {
             snprintf(err_msg, err_cap,
                      "Disc 2 check failed: %s is not the Syphon Filter 2 (USA) Disc 2 dump this build expects "
                      "(SCUS-94492). Nothing was changed. Pick the right Disc 2 and try again. Details: %s",
                      strrchr(disc2, '\\') ? strrchr(disc2, '\\') + 1
                                           : (strrchr(disc2, '/') ? strrchr(disc2, '/') + 1 : disc2),
                      log);
-        else
-            snprintf(err_msg, err_cap, "Recording the discs failed (%s). Details: %s",
-                     msg[0] ? msg : (rc < 0 ? "Python could not be started" : "see the log"), log);
+            return -1;
+        }
+        snprintf(err_msg, err_cap, "Recording the discs failed (%s). Details: %s",
+                 msg[0] ? msg : (rc < 0 ? "Python could not be started" : "see the log"), log);
         return 0;
     }
     if (!disc2[0] && on_progress)
         on_progress(progress_ctx, 0.02f, "WARNING: building with Disc 1 only (no Disc 2).");
+    return 1;
+}
 
+/* The wizard's Generate. */
+static int sf2_prepare_with_discs(const char* source_path, char* out_path, size_t out_cap, char* err_msg,
+                                  size_t err_cap, RecompLauncherCPrepareProgressFn on_progress,
+                                  void* progress_ctx) {
+    char disc1[1024];
+
+    if (g_slot[0][0] && sf2_is_file(g_slot[0]))
+        snprintf(disc1, sizeof(disc1), "%s", g_slot[0]);
+    else if (source_path && sf2_is_file(source_path))
+        sf2_absolute(source_path, disc1, sizeof(disc1));
+    else {
+        snprintf(err_msg, err_cap, "Pick your Disc 1 image (.cue) in the Disc 1 row first.");
+        return 0;
+    }
+    if (sf2_record_discs(disc1, sf2_is_file(g_slot[1]) ? g_slot[1] : "", 1, err_msg, err_cap, on_progress,
+                         progress_ctx) != 1)
+        return 0;
     return g_host_prepare(disc1, out_path, out_cap, err_msg, err_cap, on_progress, progress_ctx);
+}
+
+/* --prepare (no window, never asks): Disc 2 comes from Disc 1's folder. */
+static int sf2_prepare_discs(const char* disc_path, char* err_msg, size_t err_cap,
+                             RecompLauncherCPrepareProgressFn on_progress, void* progress_ctx) {
+    return sf2_record_discs(disc_path, "", 0, err_msg, err_cap, on_progress, progress_ctx);
 }
 
 void psx_game_codegen_setup_apply(RecompLauncherCGameInfo* gi) {
