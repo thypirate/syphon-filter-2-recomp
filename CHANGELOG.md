@@ -28,6 +28,10 @@ launcher.
 
 ### Fixed
 
+- **Screen flashes no longer jump between brightness levels with Smooth Motion.** The
+  in-between frames drew a flash as bright as it was one game frame earlier, so it flickered while it faded out.
+- **The radar dot no longer looks too large or flickers.** Small flat HUD rectangles now keep the size and position the
+  game gives them with PGXP on.
 - **Smooth Motion works again at very high resolutions.** Above 16x the original resolution, for example 4K with 2x
   supersampling or 8K, it switched itself off without a message and the game ran at 20 fps. The in-between frames are
   now drawn there too, as many as the graphics card has time for.

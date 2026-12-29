@@ -132,6 +132,7 @@ enum { SRC_NONE, SRC_WORLD, SRC_CHAR, SRC_OBJECT, SRC_SPRITE, SRC_SUBDIV };
 #define T3 11
 #define T4 12
 #define T5 13
+#define S2 18
 #define S3 19
 #define S4 20
 #define T9 25
@@ -223,6 +224,29 @@ static void mark_background_half(const struct CPUState* cpu, uint32_t address) {
     const uint32_t packet = cpu->gpr[S3] - 0x34u;
     for (unsigned i = 0; i < 3; i++)
         psx_mod_pgxp_mark_painter_order(packet + 8 + i * 12);
+}
+static int hud_quad_pgxp_enabled(void) {
+    return 1;
+}
+static void forget_hud_quad_corners(const struct CPUState* cpu, uint32_t address) {
+    (void)address;
+    const uint32_t packet = cpu->gpr[S2];
+    const uint32_t physical = packet & 0x1FFFFFFFu;
+    if ((packet & 3u) || physical < 0x10u || physical >= 0x200000u) return;
+    const uint32_t command = psx_mod_read_word(packet + 4);
+    const uint32_t opcode = command >> 24;
+    if (opcode < 0x28u || opcode > 0x2Bu) return;
+    const uint32_t c0 = psx_mod_read_word(packet + 8);
+    const uint32_t c1 = psx_mod_read_word(packet + 12);
+    const uint32_t c2 = psx_mod_read_word(packet + 16);
+    const uint32_t c3 = psx_mod_read_word(packet + 20);
+    const int x0 = (int)(c0 & 0xFFFFu), y0 = (int)(c0 >> 16);
+    const int x1 = (int)(c1 & 0xFFFFu), y1 = (int)(c1 >> 16);
+    const int x2 = (int)(c2 & 0xFFFFu), y2 = (int)(c2 >> 16);
+    const int x3 = (int)(c3 & 0xFFFFu), y3 = (int)(c3 >> 16);
+    if (y0 != y1 || y2 != y3 || x0 != x2 || x1 != x3) return;
+    for (unsigned i = 0; i < 4; i++)
+        psx_mod_pgxp_forget_word(packet + 8 + i * 4);
 }
 
 static void world_tri(struct CPUState* cpu, uint32_t a) { /* 0x8001E7D8: packet s3 complete */
@@ -484,11 +508,12 @@ static Rec* rec_begin(void) {
  * seal() dropped, so the in-betweens drew no right view (4:3: its 3D was missing in two of three pictures; 16:9: the
  * left view showed through it). */
 int gpu_ws_display_width(void); /* gpu.c: the game's display width */
-static void area_of(int16_t* ax, int16_t* ay) {
-    const int left = (int)(s_e3 & 0x3FF), right = (int)(s_e4 & 0x3FF);
+static void area_corner(uint32_t e3, uint32_t e4, int16_t* ax, int16_t* ay) {
+    const int left = (int)(e3 & 0x3FF), right = (int)(e4 & 0x3FF);
     *ax = (int16_t)(left > 0 && right + 1 == 2 * left && 2 * left == gpu_ws_display_width() ? 0 : left);
-    *ay = (int16_t)((s_e3 >> 10) & 0x1FF);
+    *ay = (int16_t)((e3 >> 10) & 0x1FF);
 }
+static void area_of(int16_t* ax, int16_t* ay) { area_corner(s_e3, s_e4, ax, ay); }
 /* The split-screen half a packet draws into: its clip exactly the left or the right half of the frame (as
  * wide_clip_x tests it), else 0. */
 static uint8_t split_view(const Tri* t) {
@@ -497,6 +522,17 @@ static uint8_t split_view(const Tri* t) {
     if (t->m.clip[0] == 0 && t->m.clip[2] == half - 1) return 1;
     if (t->m.clip[0] == half && t->m.clip[2] == w - 1) return 2;
     return 0;
+}
+/* A half's own full-height fade widens into that side in split-screen in-betweens. */
+static int half_widened(const Tri* t, int w, int h) {
+    if (t->band != 1 || !t->view) return 0;
+    int lo_x = t->sx[0], hi_x = t->sx[0], lo_y = t->sy[0], hi_y = t->sy[0];
+    for (int k = 1; k < 3; k++) {
+        lo_x = t->sx[k] < lo_x ? t->sx[k] : lo_x; hi_x = t->sx[k] > hi_x ? t->sx[k] : hi_x;
+        lo_y = t->sy[k] < lo_y ? t->sy[k] : lo_y; hi_y = t->sy[k] > hi_y ? t->sy[k] : hi_y;
+    }
+    const int left = t->view == 2 ? w / 2 : 0;
+    return lo_x + t->dx <= left && hi_x + t->dx >= left + w / 2 && lo_y + t->dy <= 0 && hi_y + t->dy >= h ? t->view : 0;
 }
 static Tri* new_tri(void) {
     if (!s_fill || s_fill->ntris >= MAX_TRIS) {
@@ -646,7 +682,10 @@ static void pre_capture(uint32_t nv0);
  * Order on edcc0c71 (O, ev ring, AIRBASE): scene, seal, flip, HUD, font, the two in-betweens, then the next frame's two
  * empty lists, its clear (in the other buffer: ends the set) and its scene. The empty lists are taken too (numbered,
  * nothing moved), so the next frame's lists count from its clear; lists are compared from the scene list
- * (same_list), so the numbers do not matter. */
+ * (same_list), so the numbers do not matter.
+ * A HUD that arrives when the in-betweens already use the record comes too late, and the stand-in stays. Its screen
+ * fade then has the previous frame's colour, so a flash that fades out jumped back in brightness (AIRBASE). The real
+ * list already waits in libgpu's queue at the seal: post_refresh_fades reads the fade's colour from there. */
 static Rec* s_post;          /* the sealed frame taking after-seal lists, or NULL */
 static uint64_t s_post_seq;  /* its frame number (a record reused since is no longer it) */
 static uint8_t s_post_list;  /* its list index of the first after-seal list */
@@ -658,7 +697,9 @@ static Tri s_hud[HUD_CAP], s_hud_next[HUD_CAP];
 static uint32_t s_nhud, s_nhud_next;
 static int16_t s_hud_ax, s_hud_ay; /* the stand-in's draw area */
 static uint8_t s_hud_lists, s_hud_next_lists, s_hud_rel;
-static struct { uint64_t lists, tris, late, ended, full, prefilled, swapped, own, copies; } s_postc;
+static struct {
+    uint64_t lists, tris, late, ended, full, prefilled, swapped, own, copies, fade_set, fade_same, fade_miss;
+} s_postc;
 /* Split screen: the player's view that a sealed frame still lacks (as in SF3, sf3_scene.c). The game hands both views'
  * lists to libgpu before FrameEnd, but libgpu starts the second one only when the GPU has drawn the first. With a busy
  * first view that is after FrameEnd: the frame was sealed with one view, the other went into the next frame's record,
@@ -749,6 +790,81 @@ static void post_prefill(Rec* r) {
     }
     r->ntris += n;
     if (n) s_postc.prefilled++;
+}
+/* The colours of the screen fades in the list at p (fade_overlay's rule) that draw into r's buffer, added to rgb. Reads
+ * only: ot_walk and packet() would change the state of the recording. Returns the new count; past cap only counted. */
+static uint32_t queued_fades(const Rec* r, uint32_t p, uint32_t* rgb, uint32_t n, uint32_t cap) {
+    uint32_t e3 = 0, e4 = 0;
+    for (int guard = 0; guard < 512 && p < 0x200000u; guard++) {
+        const uint32_t a = 0x80000000u | p, tag = psx_mod_read_word(a), len = tag >> 24;
+        for (uint32_t i = 1; i <= len;) { /* a packet can hold several commands: the game sends E3 and E4 in one */
+            const uint32_t w = psx_mod_read_word(a + 4 * i), cmd = w >> 24;
+            uint32_t used = 1;
+            if (cmd == 0xE3) e3 = w;
+            else if (cmd == 0xE4) e4 = w;
+            else if (cmd >= 0x20 && cmd < 0x40) {
+                const uint32_t nv = (cmd & 8) ? 4 : 3;
+                used = 1 + nv * ((cmd & 4) ? 2 : 1) + ((cmd & 16) ? nv - 1 : 0);
+            } else if (cmd >= 0x60 && cmd < 0x80) used = 2 + ((cmd >> 2) & 1) + (((cmd >> 3) & 3) == 0);
+            else if (cmd == 0x02) used = 3;
+            else if (cmd == 0x80) used = 4;
+            else if (cmd >= 0x20 && cmd < 0xE0) break; /* a line or an upload: its length is not known here */
+            if ((cmd == 0x2A || cmd == 0x2B) && i + 4 <= len && e3 && e4) {
+                int x[4], y[4];
+                int16_t ax, ay;
+                for (uint32_t k = 0; k < 4; k++) {
+                    const uint32_t xy = psx_mod_read_word(a + 4 * (i + 1 + k));
+                    x[k] = sext11(xy);
+                    y[k] = sext11(xy >> 16);
+                }
+                area_corner(e3, e4, &ax, &ay); /* a split-screen half belongs to the whole frame, as in the record */
+                const int dw = (int)(e4 & 0x3FF) - (int)(e3 & 0x3FF) + 1;
+                const int dh = (int)((e4 >> 10) & 0x1FF) - (int)((e3 >> 10) & 0x1FF) + 1;
+                if (ax == r->ax && ay == r->ay && x[0] == x[2] && x[1] == x[3] && y[0] == y[1] && y[2] == y[3] &&
+                    dw > 0 && dh > 0 && abs(x[1] - x[0]) * 2 >= dw && abs(y[2] - y[0]) * 2 >= dh) {
+                    if (n < cap) rgb[n] = w & 0xFFFFFFu;
+                    n++;
+                }
+            }
+            i += used;
+        }
+        p = tag & 0xFFFFFCu;
+    }
+    return n;
+}
+/* The stand-in's screen fades get the colours of this frame's own, read from the lists that still wait in libgpu's
+ * queue (see s_post). Only when both have the same number of fades: otherwise one started or ended. */
+#define FADE_CAP 16u
+static void post_refresh_fades(Rec* r) {
+    if (s_post_swapped || r->ntris <= s_post_base) return;
+    uint32_t at[FADE_CAP], rgb[FADE_CAP], stand = 0, queued = 0;
+    for (uint32_t i = s_post_base; i + 1 < r->ntris; i++) {
+        if (!fade_overlay(&r->tris[i]) || !fade_overlay(&r->tris[i + 1])) continue;
+        if (stand < FADE_CAP) at[stand] = i;
+        stand++;
+        i++; /* a quad is two triangles in a row */
+    }
+    if (!stand) return;
+    const uint32_t write = psx_mod_read_word(0x80117D30u), send = psx_mod_read_word(0x80117D34u);
+    for (uint32_t i = send; write < 64 && send < 64 && i != write; i = (i + 1) & 63u) {
+        const uint32_t entry = 0x8013CE00u + 96u * i, list = psx_mod_read_word(entry + 4), p = list & 0x1FFFFFFFu;
+        if (psx_mod_read_word(entry) != 0x800F2D88u || (list & 3u) || p < 0x10u || p >= 0x200000u) continue;
+        if (p >= 0x13CE00u && p < 0x13E600u) continue; /* inside the queue itself */
+        queued = queued_fades(r, p, rgb, queued, FADE_CAP);
+    }
+    if (queued != stand || stand > FADE_CAP) {
+        s_postc.fade_miss++;
+        return;
+    }
+    int changed = 0;
+    for (uint32_t n = 0; n < stand; n++)
+        for (uint32_t q = 0; q < 2; q++) {
+            Tri* t = &r->tris[at[n] + q];
+            changed |= t->rgb[0] != rgb[n];
+            t->rgb[0] = t->rgb[1] = t->rgb[2] = rgb[n]; /* one packed colour per corner */
+        }
+    if (changed) s_postc.fade_set++;
+    else s_postc.fade_same++;
 }
 /* Under the record's lock (post 1): replace the stand-in with this frame's lists collected so far, or append the
  * newest list after a replacement. 0 when the provider already uses the record (post 2): the stand-in stays. */
@@ -883,6 +999,7 @@ static int half_join(uint32_t n0, uint32_t unsupported0, uint32_t nv0, uint32_t 
     cams_store(r, s_half.ncams);
     s_post_list++;
     post_prefill(r);
+    post_refresh_fades(r);
     atomic_store(&r->post, 0);
     atomic_store(&r->half, 0);
     half_end();
@@ -1188,6 +1305,7 @@ static void frame_end(struct CPUState* cpu, uint32_t a) {
     seal(r, s_nstage, s_nderiv);
     cams_store(r, s_ncams);
     post_prefill(r); /* the previous frame's HUD until this frame's arrives (post_list) */
+    post_refresh_fades(r);
     half_begin(r);
     if (!s_half.view) { /* else kept until that view is there (half_end) */
         s_nstage = s_nderiv = 0;
@@ -2002,7 +2120,7 @@ static int render_pair(const Rec* old, const Rec* nw, double frame_alpha, int x,
          * the GPU, so it draws nothing in between either (its projection would still span an area). */
         if (t->zero && (!original || n + 14 > MAX_TRIS)) continue;
         PsxPresentationMaterial m = t->m;
-        const int band = wide_w > 0 && t->band ? widened(t, w, h) : 0; /* the sides it widens to */
+        const int band = wide_w > 0 && t->band ? widened(t, w, h) | half_widened(t, w, h) : 0; /* the sides it widens to */
         /* Draw area relative -> the display region, clipped to it. Native-wide draws past the draw area's x range
          * into the revealed margins (the wide mirror's scissor is the whole wide width, except a split-screen half's
          * inner edge: wide_clip_x); fills keep their rect. */
@@ -2633,12 +2751,14 @@ static int command(const char* args, char* reply, int cap) {
     if (!strcmp(args, "post")) /* after-seal lists (post_list) */
         return snprintf(reply, (size_t)cap, "{\"on\":1,\"lists\":%llu,\"tris\":%llu,\"late\":%llu,\"ended\":%llu,"
                         "\"full\":%llu,\"busy\":%llu,\"prefilled\":%llu,\"swapped\":%llu,\"own\":%llu,"
-                        "\"copies\":%llu}",
+                        "\"copies\":%llu,\"fade_set\":%llu,\"fade_same\":%llu,\"fade_miss\":%llu}",
                         (unsigned long long)s_postc.lists, (unsigned long long)s_postc.tris,
                         (unsigned long long)s_postc.late, (unsigned long long)s_postc.ended,
                         (unsigned long long)s_postc.full, (unsigned long long)s_pv.post_busy,
                         (unsigned long long)s_postc.prefilled, (unsigned long long)s_postc.swapped,
-                        (unsigned long long)s_postc.own, (unsigned long long)s_postc.copies);
+                        (unsigned long long)s_postc.own, (unsigned long long)s_postc.copies,
+                        (unsigned long long)s_postc.fade_set, (unsigned long long)s_postc.fade_same,
+                        (unsigned long long)s_postc.fade_miss);
     if (!strcmp(args, "ph")) { /* mean us per in-between: setup pair rep otri spin gone sprite loop field */
         int o = snprintf(reply, (size_t)cap, "{\"n\":%llu,\"late\":%llu,\"gone\":%llu,\"scan\":%llu,",
                          (unsigned long long)s_ph_n, (unsigned long long)s_ph_late, (unsigned long long)s_ph_gone,
@@ -2827,6 +2947,8 @@ PSX_MOD_CONSTRUCTOR(sf2_register_scene) {
     (void)psx_game_register_pgxp_instruction(0x8001E958u, 0xAD130000u, mark_background_packet, background_mark_enabled);
     (void)psx_game_register_pgxp_instruction(0x8001E988u, 0xAD130000u, mark_background_packet, background_mark_enabled);
     (void)psx_game_register_pgxp_instruction(0x8001EB14u, 0x08007AABu, mark_background_half, background_mark_enabled);
+    (void)psx_game_register_pgxp_instruction(0x80013504u, 0x96020004u, forget_hud_quad_corners,
+                                             hud_quad_pgxp_enabled);
     (void)psx_mod_register_command("sf2_scene", command);
     (void)psx_mod_register_activation_plugin(ID, activate);
     (void)psx_mod_register_option_changed_plugin(ID, option_changed);
