@@ -27,6 +27,8 @@ launcher.
 
 ### Changed
 
+- **The experimental Anchored and Smooth character modes are gone.** Corrected remains the default. If you used Original,
+  choose it again once under Mods > Character Geometry > Characters.
 - **Camera collision code is shared.** The camera wall-collision helpers now come from
   `port-common/sf-engine/sf_camera_collision.h`; play behaviour is unchanged. Unused smoothing modes and
   camera debug counters are no longer part of this module.

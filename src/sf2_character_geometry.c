@@ -11,18 +11,16 @@
  * PGXP vertex weld; with them characters stay fully corrected ("corrected", the default). SF3 verified it on the
  * Tokyo bellhop close-up (2026-12-03); the owner saw the same face problem in SF2's PGXP build (2026-12-10).
  *
- * The other modes act on every vertex the character renderers store into a packet (swc2 SXY0..2), right after
- * each store, in the same five packet layouts as SF3 (hook PC = the instruction after the swc2):
+ * Vertex hooks run on each swc2 SXY0..2 packet store, in the same five packet layouts as SF3 (hook PC = the
+ * instruction after the swc2):
  *   A: 0x8001B218/B224/B230 -> s4+0x08/0x14/0x20      0x8001B2C8/B2D0/B2D8 -> s4+0x08/0x10/0x18
  *      0x8001B324 (flat)    -> s4+0x08/0x0C/0x10
  *   B: 0x8001B99C/B9A4/B9AC -> s4+0x08/0x10/0x18      0x8001BA54 (flat)    -> s4+0x08/0x0C/0x10
- * "original" snaps each one back onto the PS1 pixel while keeping its GTE depth (exact PS1 shape, perspective-
- * correct textures); "anchored" and "smooth" are experimental variants (below).
- * The launcher's Mods > Character Geometry > "mode" option picks corrected / original / anchored / smooth; its
- * "weld" option switches the PGXP vertex weld (gpu.h). Both can change on a running game. For test runs
- * SF2_CHAR_GEOMETRY (corrected / original / anchor / smooth) and SF2_CHAR_PGXP=1 (corrected) override the mode,
- * SF2_CHAR_EXPAND the smooth growth, SF2_CHAR_DEPTH=0/1 the character depth test, PSX_PGXP_WELD the weld and
- * PSX_PGXP_CULLING the culling. Inert without geometry correction.
+ * "character_mode" picks corrected or original geometry; original snaps each vertex onto the PS1 pixel while
+ * keeping its GTE depth (exact PS1 shape, perspective-correct textures). The "weld" option switches the PGXP vertex
+ * weld. For test runs SF2_CHAR_GEOMETRY accepts corrected / original, SF2_CHAR_PGXP=1 selects corrected,
+ * SF2_CHAR_DEPTH=0/1 controls the character depth test, and PSX_PGXP_WELD / PSX_PGXP_CULLING control the weld /
+ * culling. Inert without geometry correction.
  *
  * The code is shared by SF1, SF2 and SF3: port-common/sf-engine/sf_character_geometry.c. This file holds SF2's
  * values: hook sites, registers, packet offsets and names. */
@@ -41,8 +39,6 @@
  * triangles land interleaved with the body's, i.e. sorted per triangle like the body, not as one unit. Without the
  * marks the character-only test could not sort a gun against the body holding it. */
 static const sf_character_geometry_site k_sites[] = {
-    {0x8001ADA4u, 0x27BDFFB0u, SF_CG_ANCHOR, 0}, /* draw entry A */
-    {0x8001B63Cu, 0x27BDFFB0u, SF_CG_ANCHOR, 0}, /* draw entry B */
     {0x8001B218u, 0xAE88000Cu, SF_CG_VERTEX, 0}, /* sw $t0,0xc($s4)  */
     {0x8001B224u, 0xAE890018u, SF_CG_VERTEX, 1}, /* sw $t1,0x18($s4) */
     {0x8001B230u, 0xA68A0024u, SF_CG_VERTEX, 2}, /* sh $t2,0x24($s4) */
@@ -65,7 +61,6 @@ static const sf_character_geometry_config k_sf2_character_geometry = {
     .package_text = "sf2.enhancement.character-geometry 1.0",
     .env_pgxp = "SF2_CHAR_PGXP",
     .env_geometry = "SF2_CHAR_GEOMETRY",
-    .env_expand = "SF2_CHAR_EXPAND",
     .env_depth = "SF2_CHAR_DEPTH",
     .weld_default_on = 1,
     .packet_reg = 20,                                   /* $s4: the packet being built */

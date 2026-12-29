@@ -61,8 +61,7 @@ Settings (in the launcher)
                                   Camera: Original (default) or Steady
                                   (experimental).
     Character Geometry > Characters
-                                  Corrected (default), Original (PS1 shape),
-                                  Anchored or Smooth (both experimental).
+                                  Corrected (default) or Original (PS1 shape).
                                   Weld seams and Character depth test are on.
     Right Stick Camera            Original controls by default. Choose Orbit
                                   in Smooth to look around Gabe. Release the
