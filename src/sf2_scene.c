@@ -523,7 +523,8 @@ static uint8_t split_view(const Tri* t) {
     if (t->m.clip[0] == half && t->m.clip[2] == w - 1) return 2;
     return 0;
 }
-/* A half's own full-height fade widens into that side in split-screen in-betweens. */
+/* Split screen: a half's own fade or letterbox bar widens into that half's outer margin, as gp0_exec_mono_quad does in
+ * the game's frames: a quad that spans its half and reaches the half's top or bottom. */
 static int half_widened(const Tri* t, int w, int h) {
     if (t->band != 1 || !t->view) return 0;
     int lo_x = t->sx[0], hi_x = t->sx[0], lo_y = t->sy[0], hi_y = t->sy[0];
@@ -532,7 +533,8 @@ static int half_widened(const Tri* t, int w, int h) {
         lo_y = t->sy[k] < lo_y ? t->sy[k] : lo_y; hi_y = t->sy[k] > hi_y ? t->sy[k] : hi_y;
     }
     const int left = t->view == 2 ? w / 2 : 0;
-    return lo_x + t->dx <= left && hi_x + t->dx >= left + w / 2 && lo_y + t->dy <= 0 && hi_y + t->dy >= h ? t->view : 0;
+    return lo_x + t->dx <= left && hi_x + t->dx >= left + w / 2 &&
+                   (lo_y + t->dy <= 0 || hi_y + t->dy >= h) ? t->view : 0;
 }
 static Tri* new_tri(void) {
     if (!s_fill || s_fill->ntris >= MAX_TRIS) {

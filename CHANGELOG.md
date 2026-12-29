@@ -32,6 +32,9 @@ launcher.
   in-between frames drew a flash as bright as it was one game frame earlier, so it flickered while it faded out.
 - **The split-screen pause now fades the whole picture in widescreen.** The strips at the far left and right stayed bright
   while the middle went dark. Each player's half now fades out to the edge of the screen.
+- **The start of a split-screen match fills the whole picture in widescreen.** The black bars at the top and bottom
+  stopped short of the left and right edges, and the first pictures had one bright and one black strip. The bars and the
+  fade now reach both edges.
 - **The radar dot no longer looks too large or flickers.** Small flat HUD rectangles now keep the size and position the
   game gives them with PGXP on.
 - **Smooth Motion works again at very high resolutions.** Above 16x the original resolution, for example 4K with 2x
@@ -65,7 +68,7 @@ launcher.
 - **No folder window after a build.** When the Windows build finishes, the game's folder no longer opens in Explorer.
   The build window still shows where the game is.
 
-- **Framework updated to PSXRecomp 08520b96.** When the game writes the same display mode again (most games do it
+- **Framework updated to PSXRecomp 7f9327a2.** When the game writes the same display mode again (most games do it
   every frame), the renderer no longer stops to wait for the game. The setup program can build the game without a
   window (`--prepare`), for RecompLauncher. Test runs: injected debug input now hands Player 1 back as a neutral pad
   when it ends, so a held direction no longer carries into a savestate.
