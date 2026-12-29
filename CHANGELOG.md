@@ -30,6 +30,9 @@ launcher.
 
 - **Screen flashes no longer jump between brightness levels with Smooth Motion.** The
   in-between frames drew a flash as bright as it was one game frame earlier, so it flickered while it faded out.
+- **A bright lamp no longer flickers when the camera passes close to it with Smooth Motion.** In the opening scene of
+  AIRBASE, the in-between frames first showed the glow as large blocks and then without any glow. They now draw it as the
+  game does.
 - **The split-screen pause now fades the whole picture in widescreen.** The strips at the far left and right stayed bright
   while the middle went dark. Each player's half now fades out to the edge of the screen.
 - **The start of a split-screen match fills the whole picture in widescreen.** The black bars at the top and bottom

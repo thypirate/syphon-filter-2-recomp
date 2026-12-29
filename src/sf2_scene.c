@@ -1521,6 +1521,25 @@ static int s_spin_drop = 1; /* render_pair: untextured pieces the GPU would drop
 static int s_spin_word = 1; /* render_pair: the game's own near-plane corners, spin_word */
 
 static struct { uint64_t tris, out; } s_clip;
+/* Which way a triangle faces the camera, from its homogeneous corners: only the sign matters. */
+static double facing(const P3* a, const P3* b, const P3* c) {
+    return (double)a->x * ((double)b->y * c->z - (double)b->z * c->y) -
+           (double)a->y * ((double)b->x * c->z - (double)b->z * c->x) +
+           (double)a->z * ((double)b->x * c->y - (double)b->y * c->x);
+}
+/* The depth at which an in-between triangle is cut. The GPU cuts a projected packet at depth 1, not at the projection
+ * near plane (gpu_projective_clip.h). The glow of a lamp that the camera passes lies between the two: cut at the near
+ * plane, it was missing from both in-betweens and the picture flashed (AIRBASE, the adrenaline scene). A triangle that
+ * faces the other way than in its own game frame shows a side the game does not draw, and keeps the near plane. */
+static float triangle_clip_depth(const Tri* t, const ClipV cv[3]) {
+    if (!t->sat) return t->near_z;
+    const double now = facing(&cv[0].p, &cv[1].p, &cv[2].p), own = facing(&t->p[0], &t->p[1], &t->p[2]);
+    return (now > 0) == (own > 0) ? 1.0f : t->near_z;
+}
+/* The texture filter the game frame draws a triangle with. The GPU filters every packet that it draws from its
+ * projection (gl_renderer_draw_projected_triangle). tri_filter() asks for tracked corners, and a clamped corner is not
+ * tracked: the lamp's glow, a 32 texel image over the whole screen, showed its texels as large blocks in between. */
+static uint8_t drawn_filter(const Tri* t) { return t->sat ? (uint8_t)s_filter : tri_filter(t); }
 static uint64_t s_scr_near; /* in-between triangles drawn at the GPU's positions beside the camera */
 
 int gpu_texture_correction_enabled(void); /* gpu.h: the session's perspective-correct texturing */
@@ -1676,7 +1695,7 @@ static uint32_t underlay(const Rec* old, const Rec* nw, double alpha, int ox, in
         if (t->textured) {
             m.texture_version = nw->texture;
             tri_limits(t, persp, &m, uv);
-            m.filter = tri_filter(t);
+            m.filter = drawn_filter(t);
         } else {
             for (int k = 0; k < 3; k++) uv[k][0] = uv[k][1] = 0;
         }
@@ -1685,8 +1704,11 @@ static uint32_t underlay(const Rec* old, const Rec* nw, double alpha, int ox, in
             cv[k].v = uv[k][1];
             vertex_color(t, k, cv[k].c);
         }
-        ClipV co[4];
-        const int nv = clip ? clip_near(cv, t->near_z, co) : 3;
+        ClipV co[12];
+        int nv = clip ? clip_near(cv, triangle_clip_depth(t, cv), co) : 3;
+        if (clip && t->sat)
+            nv = clip_box(co, nv, t->dx + ox, t->dy + y, m.clip[0] - 1.0, m.clip[2] + 2.0, m.clip[1] - 1.0,
+                          m.clip[3] + 2.0);
         if (!clip) memcpy(co, cv, sizeof cv);
         for (int q = 0; q + 2 < nv && n < cap; q++) {
             const ClipV* tv[3] = {&co[0], &co[q + 1], &co[q + 2]};
@@ -1955,7 +1977,7 @@ static uint32_t gone_emit(const Rec* old, const Rec* nw, uint32_t j, double alph
     if (t->textured) {
         m.texture_version = nw->texture;
         tri_limits(t, persp, &m, uv);
-        m.filter = tri_filter(t);
+        m.filter = drawn_filter(t);
     } else {
         for (int k = 0; k < 3; k++) uv[k][0] = uv[k][1] = 0;
     }
@@ -2001,7 +2023,7 @@ static uint32_t sprite_die_emit(const Rec* old, const Rec* nw, uint32_t j, doubl
     if (t->textured) {
         m.texture_version = nw->texture; /* the sprites' texture and palette stay put in VRAM */
         tri_limits(t, persp, &m, uv);
-        m.filter = tri_filter(t);
+        m.filter = drawn_filter(t);
     } else {
         for (int k = 0; k < 3; k++) uv[k][0] = uv[k][1] = 0;
     }
@@ -2161,7 +2183,7 @@ static int render_pair(const Rec* old, const Rec* nw, double frame_alpha, int x,
                     uv[k][1] = (float)(t->rv + (t->sy[k] - t->ry));
                 }
             else tri_limits(t, persp, &m, uv);
-            m.filter = tri_filter(t);
+            m.filter = drawn_filter(t);
 
         } else {
             for (int k = 0; k < 3; k++) uv[k][0] = uv[k][1] = 0;
@@ -2303,7 +2325,7 @@ static int render_pair(const Rec* old, const Rec* nw, double frame_alpha, int x,
                 if (psx_gpu_triangle_oversize(vx, vy, 0, 1, 2)) continue;
             }
             if ((behind && t->gpu_clip) || t->sat || spin_clip || sg) {
-                int nv = clip_near(cv, t->near_z, co);
+                int nv = clip_near(cv, triangle_clip_depth(t, cv), co);
                 nv = clip_box(co, nv, t->dx + ox, t->dy + y, m.clip[0] - 1.0, m.clip[2] + 2.0, m.clip[1] - 1.0,
                               m.clip[3] + 2.0);
                 s_clip.tris++;
