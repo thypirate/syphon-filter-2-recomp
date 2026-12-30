@@ -139,7 +139,6 @@ syphon-filter-2-recomp/
 ├── docs/                          RELEASING.md (how a release is made), TESTING.md (test variables)
 ├── scripts/                       our tools: packaging, FOG level-pack listing (fog_list.py), savestates of every
 │                                  level for testing (make_level_saves.py)
-├── tools/                         app icon build (tools/icon, see assets/ICON_SOURCE.md)
 ├── psxrecomp/                     the framework (submodule: thypirate/psxrecomp fork)
 ├── recomp-ui/                     the launcher (submodule: thypirate/recomp-ui fork)
 ├── port-common/                   shared post-effect presets (submodule: thypirate/psx-port-common)
