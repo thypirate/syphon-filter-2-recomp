@@ -20,12 +20,11 @@ Windows, quick start
   5. Press "Generate & rebuild". It checks Disc 2, then Disc 1, and builds
      the game: this takes a few minutes, and a console window shows the
      build. When it is done, the game starts.
-  6. After that, double-click SyphonFilter2.exe (or
+  6. Later, double-click SyphonFilter2.exe (or
      build-release\SyphonFilter2_Recompiled.exe) to play.
-  No Disc 2: setup asks whether to build with Disc 1 only (the game then
-  plays up to the disc change). A Disc 2 that is not the expected dump stops
-  the build with the reason, and nothing is changed (setup_discs.log in this
-  folder has the details).
+  No Disc 2: setup asks whether to build with Disc 1 only; the game then plays
+  up to the disc change. A wrong Disc 2 stops the build with the reason and
+  changes nothing (see setup_discs.log in this folder).
 
 You need
   - dumps of both USA discs as BIN + CUE (single track each). The build

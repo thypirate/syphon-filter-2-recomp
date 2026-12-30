@@ -6,7 +6,7 @@ Syphon Filter 2 Recompiled - Windows x64 (needs Windows 10 or later)
    choose your Disc 1 CUE (keep its BIN next to it). Under the BIOS row,
    choose your SCPH1001.BIN if you have one (the bundled OpenBIOS is the
    fallback).
-3. Press Play. Your choices are saved; next time just press Play.
+3. Press Play. Your choices are saved.
 
 Disc 2: Syphon Filter 2 comes on two discs. The build kit records both in
 game.toml (the [game] discs list) when you build with both. After the last
@@ -15,14 +15,14 @@ Select+L3), choose Disc 2 and then "Insert disc and resume". If you built with
 Disc 1 only, run Build_From_Disc.cmd with both discs (BUILD_FROM_DISC.txt).
 
 The defaults are the recommended setup: "Smooth" rendering, 16:9, Smooth
-Motion at 60 fps, in a window, camera wall collision on. Change anything in
-the launcher before you press Play; launcher settings apply on the next launch.
+Motion at 60 fps, in a window, camera wall collision on. Launcher changes
+apply on the next launch.
 
 Game menu: press F10, Ctrl+L or Select+L3 while you play. It has the display,
 graphics, sound and main game settings, and changes are saved. Some settings
 restart the game when the menu closes, and the menu says so: save first. The
 full menu needs the OpenGL renderer (the default); the other renderers show a
-smaller one.
+smaller one. F7 opens the save states screen.
 
 Settings (in the launcher)
 
@@ -84,11 +84,11 @@ Settings (in the launcher)
                                   for each game frame.
     Smooth Motion > Screen fades  Auto (default), Smooth 60 fps or Original.
 
-What "Smooth" is: same models and textures as the PS1, steadier picture:
+What "Smooth" is: the PS1 models and textures with a steadier picture:
 sub-pixel geometry (PGXP), perspective-correct textures, gently filtered
-textures, a fine dither and the polish shader (shaders\polish.pfx) on 3D only
-(HUD, text and movies untouched). Other looks: shaders\vivid.pfx,
-cinematic.pfx, crisp.pfx and polish_all.pfx in the Post-effect chain.
+textures, fine dithering and shaders\polish.pfx on 3D only (the HUD, text and
+movies stay untouched). Other looks: shaders\vivid.pfx, cinematic.pfx,
+crisp.pfx and polish_all.pfx in the Post-effect chain.
   Classic (original PS1 rendering, upscaled): press "Faithful".
   To go back to the defaults, delete settings.toml and mods\state.toml next
     to the exe.
