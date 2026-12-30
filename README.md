@@ -6,7 +6,7 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 
 > [!NOTE]
 > Unofficial port (latest release:
-> [v0.6.0](https://github.com/thypirate/syphon-filter-2-recomp/releases/tag/v0.6.0)). **The whole game is
+> [v0.7.0](https://github.com/thypirate/syphon-filter-2-recomp/releases/tag/v0.7.0)). **The whole game is
 > playable from start to finish**, on both discs, including the disc change. You need your own copy of the game (both
 > discs), which is not included. A BIOS dump of your own console is recommended; without one the free OpenBIOS is used.
 
@@ -24,10 +24,10 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
   resume").
 - **Two-player arenas**: all 20 arenas start and play in split screen.
 - **Ending**: the last mission's ending movie, with the credits, plays in full.
-- **Boots** both ways the framework offers (its fast high-level BIOS path and a full boot through a real SCPH-1001
-  BIOS), and plays the legal screens, the intro movie, the briefings and the cutscene movies.
+- **Boots** through the fast high-level BIOS path or a real SCPH-1001 BIOS. It plays the legal screens, intro, briefings
+  and cutscene movies.
 - **Native code**: the boot executable is recompiled in full, and the overlays and each level's object code are
-  compiled to native code too. The first time you enter a level its object code is compiled in the background;
+  compiled to native code too. The first time you enter a level, its object code is compiled in the background;
   after that almost nothing is left to the interpreter.
 - **Controller**: DualShock analog stick (on by default), for one or two players. Memory card saves and save states
   work.

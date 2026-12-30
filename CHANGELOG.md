@@ -12,31 +12,34 @@ launcher.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
 ### Fixed
 
-- **A build without a window now knows Disc 2.** `SyphonFilter2.exe --prepare` recorded Disc 1 only, so the game could not
-  change discs after the last Disc 1 mission. It now looks for Disc 2 next to Disc 1, checks it and records both, as the
-  setup window and `Build_From_Disc.cmd` do. A wrong Disc 2 stops the build with the reason. Without a Disc 2 it warns and
+- **A build without a window now knows Disc 2.** `SyphonFilter2.exe --prepare` recorded Disc 1 only, so Disc 2 could not
+  be used after the last Disc 1 mission. It now searches next to Disc 1, checks it and records both, as the setup
+  window and `Build_From_Disc.cmd` do. A wrong Disc 2 stops the build with the reason. Without a Disc 2, it warns and
   builds with Disc 1 only.
 - **A wall that hides the whole picture stays hidden.** The option that keeps walls beside the camera could bring back a
-  wall that the game itself never draws, right in front of a scripted camera. This was seen in the first Syphon Filter
-  only; none of this game's levels showed it.
-- **Letters and digits in the HUD no longer slide across their label when its text changes.** With Smooth Motion on, a
-  letter could start its move from the same letter in another word, line or digit place, so the mission clock was hard to
-  read while it slid in. A letter now moves only together with its label.
+  wall that the game never draws, in front of a scripted camera. No level in this game showed the fault; it was seen in
+  the first Syphon Filter.
+- **Letters and digits in the HUD no longer slide across their label when its text changes.** With Smooth Motion on,
+  a letter could slide in from the same letter elsewhere, which made the mission clock hard to read. Letters now move
+  only with their label.
 
 ### Changed
 
-- **The experimental Anchored and Smooth character modes are gone.** Corrected remains the default. If you used Original,
-  choose it again once under Mods > Character Geometry > Characters.
-- **Camera collision code is shared.** The camera wall-collision helpers now come from
-  `port-common/sf-engine/sf_camera_collision.h`; play behaviour is unchanged. Unused smoothing modes and
-  camera debug counters are no longer part of this module.
-- **The two-disc setup code is shared.** The Disc 1 and Disc 2 rows, the Disc 2 check and the recording of both discs are
-  now part of the framework's setup code. Setup looks and works as before.
-- **Framework updated to PSXRecomp 12a19be4.** Reading the disc right after the game pauses it now takes as long as on
-  a console. Builds with the Vulkan renderer now follow the dithering setting there too; OpenGL draws the same picture
-  as before.
+- **The experimental Anchored and Smooth character modes are gone.** Corrected remains the default. If you used
+  Original, choose it again once under Mods > Character Geometry > Characters.
+- **Camera collision code is shared.** Camera wall-collision helpers now come from
+  `port-common/sf-engine/sf_camera_collision.h`; play behaviour is unchanged.
+- **The two-disc setup code is shared.** The framework now owns the Disc 1 and Disc 2 rows, Disc 2 check and disc
+  recording. Setup looks and works as before.
+- **More of the Smooth Motion and build code is shared with the other ports.** Drawing, corner joining and CMake setup
+  now come from `port-common/`; no change in play.
+- **Test variables moved from the option texts to `docs/TESTING.md`.** The Mods page descriptions are shorter.
+- **Framework updated to PSXRecomp 12a19be4.** A disc read right after a pause now takes as long as on a console.
+  Builds with the Vulkan renderer now follow the dithering setting; OpenGL draws the same picture as before.
 
 ## [0.6.0] - 2026-12-29
 
