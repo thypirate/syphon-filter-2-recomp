@@ -27,9 +27,9 @@ Windows setup, freeze reports, camera collision, distant models, split screen, W
 2026-12-15 from `1213f4b`; v0.1.3 (the port's own app icon) followed the same day from `d690044`; v0.1.4 (near walls
 drawn whole, the black wedge and radar fixes) is the 2026-12-19 release; v0.5.0 followed on 2026-12-23; v0.6.0 (the
 in-game menu, Smooth Motion and split-screen fixes) followed on 2026-12-29; v0.7.0 (HUD letters, Disc 2 in a build
-without a window) comes next (`docs/RELEASING.md`, `CHANGELOG.md`). The `VERSION`
-file holds the version. The game is playable from start to finish (owner, 2026-12-19). Next steps:
-`plan.md` (local) and the newest "Handoff" in `scratchpad.md` (local).
+without a window) followed on 2026-12-30; v0.7.1 (kits without game pictures, framework update) is the release after it
+(`docs/RELEASING.md`, `CHANGELOG.md`). The `VERSION` file holds the version. The game is playable from start to finish
+(owner, 2026-12-19). Next steps: `plan.md` (local) and the newest "Handoff" in `scratchpad.md` (local).
 
 ## Windows build (primary)
 
