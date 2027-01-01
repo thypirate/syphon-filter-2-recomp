@@ -58,7 +58,8 @@ class Client(session.Client):
 
 class Game(session.Game):
     client_class = Client
-    env = {"PSX_X_DEBUG_PAUSE": "1"}
+    # The disc prompt is answered by this script, so the automatic disc change stays off.
+    env = {"PSX_X_DEBUG_PAUSE": "1", "SF2_DISC_CHANGE": "0"}
 
 
 def roster(c):

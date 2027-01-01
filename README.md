@@ -19,8 +19,9 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 # Status
 
 - **Playable from start to finish**: all 21 campaign levels on both discs, from the first mission to the ending.
-- **Disc change**: after the last Disc 1 mission the game saves and asks for Disc 2. In the game menu (F10, Ctrl+L or
-  Select+L3), choose Disc 2, then "Insert disc and resume". The game goes on to the first Disc 2 mission.
+- **Automatic disc change**: when the game asks for the other disc, the port inserts it and the game continues after
+  a few seconds. It works after the last Disc 1 mission and for loaded saves that continue on the other disc, in both
+  directions. It needs both discs. The "Automatic Disc Change" switch is on by default on the launcher's Mods page.
 - **Two-player arenas**: all 20 arenas start and play in split screen.
 - **Ending**: the last mission's ending movie, with the credits, plays in full.
 - **Boots** through the fast high-level BIOS path or a real SCPH-1001 BIOS. It plays the legal screens, intro,
@@ -85,8 +86,8 @@ that is not the expected dump stops the build and changes nothing. `Build_From_D
 console window. It needs Python, or uses the one the setup installed. `BUILD_FROM_DISC.txt` has the details and the
 Linux and macOS steps.
 
-To change discs in the game, open the game menu (F10, Ctrl+L or Select+L3), choose Disc 2, then **Insert disc and
-resume**.
+The disc change is automatic. To change discs by hand, open the game menu (F10, Ctrl+L or Select+L3), choose the disc,
+then **Insert disc and resume**.
 
 The launcher has no cover art. To show your own, put a PNG, JPG or TGA image in `build-release\artwork\SCUS-94451\`
 (Disc 1) and `build-release\artwork\SCUS-94492\` (Disc 2). A file with `front` in its name is shown first.
