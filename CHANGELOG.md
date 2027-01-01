@@ -12,6 +12,8 @@ launcher.
 
 ## [Unreleased]
 
+## [0.8.0] - 2027-01-02
+
 ### Added
 
 - **The disc change is automatic.** When the game asks for the other disc, the port inserts it and the game continues
@@ -32,6 +34,8 @@ launcher.
 - **Framework updated to PSXRecomp 2dd5406b.** Smooth Motion now also works with the Vulkan renderer, but it can skip
   many in-between pictures in heavy scenes. OpenGL, the default, is unchanged and stays the best choice. Only builds
   made with the Vulkan SDK installed have the Vulkan renderer.
+- **The kit holds `.decompbuddy.json` for the Decomp Buddy app**: it has the name, description and installation steps.
+  The game does not use it.
 
 ## [0.7.1] - 2026-12-30
 
