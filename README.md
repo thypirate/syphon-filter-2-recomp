@@ -18,17 +18,16 @@ Static recompilation of **Syphon Filter 2** (USA, SCUS-94451 / SCUS-94492) built
 
 # Status
 
-- **Playable from start to finish**: all 21 campaign levels, on both discs, from the first mission to the ending.
-- **Disc change**: after the last Disc 1 mission the game saves, asks for Disc 2, and goes on to the first Disc 2
-  mission once you switch discs in the game menu (F10, Ctrl+L or Select+L3: choose Disc 2, then "Insert disc and
-  resume").
+- **Playable from start to finish**: all 21 campaign levels on both discs, from the first mission to the ending.
+- **Disc change**: after the last Disc 1 mission the game saves and asks for Disc 2. In the game menu (F10, Ctrl+L or
+  Select+L3), choose Disc 2, then "Insert disc and resume". The game goes on to the first Disc 2 mission.
 - **Two-player arenas**: all 20 arenas start and play in split screen.
 - **Ending**: the last mission's ending movie, with the credits, plays in full.
-- **Boots** through the fast high-level BIOS path or a real SCPH-1001 BIOS. It plays the legal screens, intro, briefings
-  and cutscene movies.
+- **Boots** through the fast high-level BIOS path or a real SCPH-1001 BIOS. It plays the legal screens, intro,
+  briefings and cutscene movies.
 - **Native code**: the boot executable is recompiled in full, and the overlays and each level's object code are
-  compiled to native code too. The first time you enter a level, its object code is compiled in the background;
-  after that almost nothing is left to the interpreter.
+  compiled to native code too. A level's object code is compiled in the background on your first visit; after that,
+  almost nothing is left to the interpreter.
 - **Controller**: DualShock analog stick (on by default), for one or two players. Memory card saves and save states
   work.
 
@@ -38,11 +37,11 @@ You set everything in the game's launcher, and most of it in the in-game menu to
 setup.
 
 - **High resolution**, windowed or fullscreen.
-- **Widescreen up to 21:9** in gameplay. Story movies fill the width of the screen; menus, logos and the title stay 4:3.
+- **Widescreen up to 21:9** in gameplay. Story movies fill the width; menus, logos and the title stay 4:3.
 - **60 fps Smooth Motion**: gameplay looks like 60 fps, while the game runs at its original speed with no extra
   input lag.
 - **Smooth graphics**: no more PS1 wobble or warped textures.
-- **In-game menu** in the game's own style (F10, Ctrl+L or Select+L3): picture, graphics, audio, game and system pages.
+- **In-game menu** in the game's style (F10, Ctrl+L or Select+L3): picture, graphics, audio, game and system pages.
 - **Right-stick camera**, optional.
 - **Mouse aim and remappable controls**, both optional.
 
@@ -64,41 +63,40 @@ You need:
   checks each dump's checksum and refuses other versions.
 - **Recommended: an SCPH-1001 BIOS** dumped from your own console. Without one, the bundled
   [OpenBIOS](https://github.com/grumpycoders/pcsx-redux) (a free PS1 BIOS) is used.
-- Windows 10 or later (64-bit) and about 3 GB of free disk space. There are also Linux and macOS kits.
-  The macOS kit works on an Apple M1 (first mission played); the Linux kit is untested for this game.
+- Windows 10 or later (64-bit) and about 3 GB of free disk space. Linux and macOS kits are available. The macOS kit
+  works on an Apple M1 (first mission played); the Linux kit is untested for this game.
 
-Get the newest build kit from the [Releases](../../releases) page (on Windows,
-`SyphonFilter2-vX.Y.Z-windows-x64-build-kit.zip`). A release is a **build kit**, not the game: the source plus a
-launcher that builds the game on your computer from your own discs. A kit holds no game code, disc data or Sony BIOS.
+Get the newest build kit from the [Releases](../../releases) page (Windows:
+`SyphonFilter2-vX.Y.Z-windows-x64-build-kit.zip`). A **build kit** is not the game: it is the source plus a launcher
+that builds the game on your computer from your own discs. It holds no game code, disc data or Sony BIOS.
 
 1. Extract the kit to a short folder, such as `C:\SF2`.
-2. Put both discs' `.cue` and `.bin` files in one folder, named as in a Redump set
+2. Put both discs' `.cue` and `.bin` files in one folder, named like a Redump set
    (`Syphon Filter 2 (USA) (Disc 1).cue`, `Syphon Filter 2 (USA) (Disc 2).cue`).
-3. Double-click **`SyphonFilter2.exe`**. The first time, it downloads the build tools once (about 200 MB, with
-   their own Python).
-4. Press **Browse** in the Disc 1 row and pick your Disc 1 `.cue`. **Find other discs** fills in Disc 2 from the
+3. Double-click **`SyphonFilter2.exe`**. The first start downloads the build tools once (about 200 MB, with their own
+   Python).
+4. In the Disc 1 row, press **Browse** and choose your Disc 1 `.cue`. **Find other discs** fills in Disc 2 from the
    same folder. A BIOS is optional.
-5. Press **Generate & rebuild**. It checks both discs and builds the game in a few minutes, then starts it.
+5. Press **Generate & rebuild**. It checks both discs, builds in a few minutes, then starts the game.
 6. To play again, double-click `SyphonFilter2.exe`.
 
-Without Disc 2 the setup asks whether to build with Disc 1 only; the game then plays up to the disc change. A Disc 2
-that is not the expected dump stops the build and changes nothing. `Build_From_Disc.cmd` in the kit does the same
-build from a console window (it needs Python, or uses the one the setup installed). `BUILD_FROM_DISC.txt` in the
-kit has the details, and the Linux and macOS steps.
+Without Disc 2, the setup asks whether to build with Disc 1 only. The game then plays up to the disc change. A Disc 2
+that is not the expected dump stops the build and changes nothing. `Build_From_Disc.cmd` runs the same build in a
+console window. It needs Python, or uses the one the setup installed. `BUILD_FROM_DISC.txt` has the details and the
+Linux and macOS steps.
 
 To change discs in the game, open the game menu (F10, Ctrl+L or Select+L3), choose Disc 2, then **Insert disc and
 resume**.
 
-The launcher comes with no cover art. To show your own, put a PNG, JPG or TGA image in
-`build-release\artwork\SCUS-94451\` (Disc 1) and `build-release\artwork\SCUS-94492\` (Disc 2). A file with `front`
-in its name is shown first.
+The launcher has no cover art. To show your own, put a PNG, JPG or TGA image in `build-release\artwork\SCUS-94451\`
+(Disc 1) and `build-release\artwork\SCUS-94492\` (Disc 2). A file with `front` in its name is shown first.
 
 # Report a bug
 
 Found a bug? [Open a bug report](https://github.com/thypirate/syphon-filter-2-recomp/issues/new?template=bug_report.yml).
-The form asks for the kit version, your system, your settings and where in the game it happened. A screenshot, a
-short video or a save state helps most. If the game crashed or froze, also attach `psx_last_run_report.json` from
-the kit folder or its `build-release` folder (it holds folder paths, so replace your user name in it first).
+The form asks for your kit version, system, settings and where in the game it happened. A screenshot, short video or
+save state helps most. For a crash or freeze, also attach `psx_last_run_report.json` from the kit folder or its
+`build-release` folder. It holds folder paths, so replace your user name in it first.
 
 # Build from source
 
