@@ -1,0 +1,22 @@
+format_version = 5
+id = "sf2.enhancement.automatic-disc-change"
+version = "1.0.0"
+name = "Automatic Disc Change"
+author = "syphon-filter-2-recomp"
+description = "When the game asks for the other disc, it is inserted by itself. Needs both discs in the build. The manual way in the game menu always works too."
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "SCUS-94451"
+
+[[feature]]
+id = "automatic-disc-change"
+name = "Automatic Disc Change"
+description = "Inserts the other disc when the game asks for it: after the last Disc 1 mission, and when a save continues on the other disc."
+group = "Quality of Life"
+default_enabled = true
+
+[[plugin]]
+feature = "automatic-disc-change"
+id = "sf2.automatic-disc-change"

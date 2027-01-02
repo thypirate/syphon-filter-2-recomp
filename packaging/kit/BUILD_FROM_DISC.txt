@@ -88,8 +88,8 @@ Play
            there). After a Build_From_Disc.cmd build, its launcher asks for
            Disc 1 and the BIOS the first time.
   Linux / macOS: build-release/play.sh (it remembers your disc and BIOS paths).
-  Disc change: after the last Disc 1 mission the game asks for Disc 2. Open
-  the game menu (F10, Ctrl+L or Select+L3), choose Disc 2, then "Insert disc
+  Disc change: automatic when the game asks for the other disc. By hand, open
+  the game menu (F10, Ctrl+L or Select+L3), choose the disc, then "Insert disc
   and resume".
 
 Cover art: none is included. To show your own in the launcher, put a PNG,

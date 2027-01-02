@@ -8,11 +8,12 @@ Syphon Filter 2 Recompiled - Windows x64 (needs Windows 10 or later)
    fallback).
 3. Press Play. Your choices are saved.
 
-Disc 2: Syphon Filter 2 comes on two discs. The build kit records both in
-game.toml (the [game] discs list) when you build with both. After the last
-Disc 1 mission the game asks for Disc 2: open the game menu (F10, Ctrl+L or
-Select+L3), choose Disc 2 and then "Insert disc and resume". If you built with
-Disc 1 only, run Build_From_Disc.cmd with both discs (BUILD_FROM_DISC.txt).
+Disc 2: Syphon Filter 2 comes on two discs. The build records both in game.toml
+when you build with both. When the game asks for the other disc, it is inserted
+by itself and the game continues after a few seconds. To change discs by hand,
+open the game menu (F10, Ctrl+L or Select+L3), choose the disc, then "Insert
+disc and resume". If you built with Disc 1 only, run Build_From_Disc.cmd with
+both discs (BUILD_FROM_DISC.txt).
 
 The defaults are the recommended setup: "Smooth" rendering, 16:9, Smooth
 Motion at 60 fps, in a window, camera wall collision on. Launcher changes
@@ -79,6 +80,8 @@ Settings (in the launcher)
                                   drawn
     Fast Mission Loads            shorter level loads; the game sees the
                                   same load
+    Automatic Disc Change         on: insert the other disc when the game asks.
+                                  Off: change it in the game menu.
     Smooth Motion > Frame rate    Smooth 60 fps (default) or Original 20 fps.
                                   The game still runs at 20 fps (no added
                                   input lag); two in-between frames are drawn
