@@ -62,14 +62,15 @@ build-win/SyphonFilter2_Recompiled.exe
   connection. Runtime flags: `--headless`, `--no-launcher`, `--bios`, `--disc`, `--debug-port`; there is no
   `--help`, and an unknown flag launches the game.
 - **Ports: SF2 uses 4500-4599** (SF3 sessions use 43xx/44xx on this PC). Give each agent or worktree its own port.
-- **Muted, controller-blocked test runs.** Set `SDL_AUDIODRIVER=dummy`, and block a connected pad from feeding
-  hidden runs: `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=0 SDL_XINPUT_ENABLED=0 SDL_JOYSTICK_RAWINPUT=0
-  SDL_JOYSTICK_HIDAPI=0 SDL_JOYSTICK_WGI=0 SDL_DIRECTINPUT_ENABLED=0 SDL_JOYSTICK_DIRECTINPUT=0
-  SDL_JOYSTICK_GAMEINPUT=0 SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0001/0x0001` (the last one hides a Steam
-  Controller, which gets past the others).
+- **Muted, controller-blocked test runs.** Set `SDL_AUDIO_DRIVER=dummy` and `SDL_AUDIODRIVER=dummy`, and block a
+  connected pad from feeding hidden runs: `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=0 SDL_XINPUT_ENABLED=0
+  SDL_JOYSTICK_RAWINPUT=0 SDL_JOYSTICK_HIDAPI=0 SDL_JOYSTICK_WGI=0 SDL_DIRECTINPUT_ENABLED=0
+  SDL_JOYSTICK_DIRECTINPUT=0 SDL_JOYSTICK_GAMEINPUT=0 SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0001/0x0001` (the
+  last one hides a Steam Controller, which gets past the others).
 - `screenshot` captures native VRAM. Only kill processes you started.
-- `game.toml [runtime] overlay_region_floor = 0x142000`: the overlay arena is a zero hole inside the boot EXE text
-  (overlays at 0x80142150 / 0x8014B950 / 0x80158878). Without it overlay code is classed as EXE text and interpreted.
+- `game.toml [runtime] overlay_region_floor = "0x10000"`: the overlay arena is a zero hole inside the boot EXE text
+  (overlays at 0x80142150 / 0x8014B950 / 0x80158878), and the game also writes code into its own EXE text below it.
+  Without this floor that code is classed as EXE text and interpreted. The evidence is in `game.toml`.
 
 ## Savestates of every level
 
@@ -141,7 +142,7 @@ It does not cover compiled overlay code, the governor, Vulkan or scene functions
 ## Conventions
 
 - `scratchpad.md` (local) is the running log: baseline facts, findings, decisions, open questions, and a
-  "Handoff" at the end. Read it first; update it at the end of each session.
+  "Handoff" at the top. Read it first; update it at the end of each session.
 - **Agent skills.** Load `ps1-recomp` and `eidetic-engine` before PSXRecomp or engine work. They are copies
   from `thypirate/psx-recomp-skills` in `.claude/skills/` and `.agents/skills/` (gitignored). Re-copy them after
   each skills release. A new worktree doesn't get them from git, so copy them in too, and name them in every
